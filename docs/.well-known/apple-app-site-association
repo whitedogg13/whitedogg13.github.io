@@ -11,6 +11,9 @@
           },
           {
             "/": "/react-native-nfc-lock/customer/open/"
+          },
+          {
+            "/": "/react-native-nfc-lock/customer/import-key/"
           }
         ]
       }
