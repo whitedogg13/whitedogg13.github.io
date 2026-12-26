@@ -1,0 +1,2321 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>歡樂生字扭蛋機</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tone.js 歡樂音效即時合成 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- Mammoth.js 解析 .docx Word 檔案 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <!-- Google Fonts：可愛圓體與思源黑體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-pink-1: #FFE8F0;
+      --text-main: #5A2640;
+    }
+
+    /* 標楷體切換樣式（取消粗體偽加粗，讓國字筆畫標準清晰） */
+    .font-kai {
+      font-family: 'DFKai-SB', 'BiauKai', '標楷體', 'Kaiti TC', 'STKaiti', serif !important;
+    }
+
+    .drawn-ball-badge.font-kai span,
+    .pending-tile.font-kai {
+      font-weight: 500 !important;
+    }
+
+    /* ==========================================================================
+       4 種課堂版面風格主題（平滑切換背景、邊框與標題膠囊配色）
+       ========================================================================== */
+    body,
+    .clay-stage-card,
+    .clay-soft-panel,
+    .floating-pill-header,
+    .floating-pill-soft,
+    .title-ribbon {
+      transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    /* ☁️ 晴空樂園風 */
+    body[data-page-theme="sky"] {
+      background-color: #E6F4FF;
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(255, 255, 255, 0.9) 0%, transparent 36%),
+        radial-gradient(circle at 86% 14%, rgba(255, 240, 185, 0.5) 0%, transparent 38%),
+        radial-gradient(circle at 84% 86%, rgba(165, 224, 255, 0.55) 0%, transparent 42%),
+        radial-gradient(circle at 15% 88%, rgba(196, 232, 255, 0.6) 0%, transparent 45%);
+    }
+    body[data-page-theme="sky"] .clay-stage-card {
+      border-color: #7CC8FF;
+      box-shadow: 0 16px 32px rgba(74, 154, 226, 0.22), 0 0 0 3px rgba(255, 255, 255, 0.9), inset 0 6px 14px #FFFFFF, inset 0 -8px 16px rgba(168, 218, 255, 0.35);
+    }
+    body[data-page-theme="sky"] .clay-soft-panel {
+      background: linear-gradient(180deg, #FFFFFF 0%, #F1F9FF 100%);
+      border-color: #B3DFFF;
+      box-shadow: 0 12px 24px rgba(84, 158, 224, 0.16), 0 0 0 2px rgba(255, 255, 255, 0.9), inset 0 5px 10px #FFFFFF, inset 0 -6px 12px rgba(176, 220, 255, 0.3);
+    }
+    body[data-page-theme="sky"] .floating-pill-header {
+      background: linear-gradient(180deg, #60BFFF 0%, #3B9EFF 100%);
+      box-shadow: 0 6px 14px rgba(59, 158, 255, 0.35), inset 0 4px 6px rgba(210, 238, 255, 0.8), inset 0 -4px 6px rgba(20, 100, 200, 0.35);
+    }
+    body[data-page-theme="sky"] .floating-pill-soft {
+      background: linear-gradient(180deg, #DFF1FF 0%, #C2E5FF 100%);
+      color: #1E4E79;
+    }
+    body[data-page-theme="sky"] .title-ribbon {
+      border-color: #7CC8FF;
+      box-shadow: 0 14px 26px rgba(74, 154, 226, 0.24), 0 4px 0 #55AEF5, inset 0 6px 12px #FFFFFF, inset 0 -6px 12px rgba(160, 214, 255, 0.45);
+    }
+    body[data-page-theme="sky"] .ribbon-tail-left,
+    body[data-page-theme="sky"] .ribbon-tail-right {
+      background: linear-gradient(180deg, #C7E8FF 0%, #83CAFF 100%);
+      border-color: #65BAFF;
+    }
+    body[data-page-theme="sky"] .giant-char {
+      color: #1D4E7A;
+    }
+
+    /* 🌿 護眼森林風 */
+    body[data-page-theme="mint"] {
+      background-color: #E7F9F0;
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(255, 255, 255, 0.9) 0%, transparent 36%),
+        radial-gradient(circle at 86% 14%, rgba(255, 244, 194, 0.55) 0%, transparent 38%),
+        radial-gradient(circle at 84% 86%, rgba(167, 243, 208, 0.5) 0%, transparent 42%),
+        radial-gradient(circle at 15% 88%, rgba(187, 247, 208, 0.55) 0%, transparent 45%);
+    }
+    body[data-page-theme="mint"] .clay-stage-card {
+      border-color: #6EE0AE;
+      box-shadow: 0 16px 32px rgba(52, 180, 128, 0.2), 0 0 0 3px rgba(255, 255, 255, 0.9), inset 0 6px 14px #FFFFFF, inset 0 -8px 16px rgba(167, 243, 208, 0.35);
+    }
+    body[data-page-theme="mint"] .clay-soft-panel {
+      background: linear-gradient(180deg, #FFFFFF 0%, #F2FCF7 100%);
+      border-color: #A7ECCF;
+      box-shadow: 0 12px 24px rgba(52, 180, 128, 0.15), 0 0 0 2px rgba(255, 255, 255, 0.9), inset 0 5px 10px #FFFFFF, inset 0 -6px 12px rgba(167, 243, 208, 0.3);
+    }
+    body[data-page-theme="mint"] .floating-pill-header {
+      background: linear-gradient(180deg, #4ADE9E 0%, #1EB97A 100%);
+      box-shadow: 0 6px 14px rgba(30, 185, 122, 0.32), inset 0 4px 6px rgba(209, 250, 229, 0.8), inset 0 -4px 6px rgba(16, 122, 78, 0.35);
+    }
+    body[data-page-theme="mint"] .floating-pill-soft {
+      background: linear-gradient(180deg, #D9FAEB 0%, #B8F2D8 100%);
+      color: #1A5C42;
+    }
+    body[data-page-theme="mint"] .title-ribbon {
+      border-color: #6EE0AE;
+      box-shadow: 0 14px 26px rgba(52, 180, 128, 0.22), 0 4px 0 #3DC98D, inset 0 6px 12px #FFFFFF, inset 0 -6px 12px rgba(167, 243, 208, 0.45);
+    }
+    body[data-page-theme="mint"] .ribbon-tail-left,
+    body[data-page-theme="mint"] .ribbon-tail-right {
+      background: linear-gradient(180deg, #C6F6E0 0%, #7CE4B5 100%);
+      border-color: #56D69D;
+    }
+    body[data-page-theme="mint"] .giant-char {
+      color: #1B543E;
+    }
+
+    /* 🍯 暖陽蜂蜜風 */
+    body[data-page-theme="honey"] {
+      background-color: #FFF6DC;
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(255, 255, 255, 0.9) 0%, transparent 36%),
+        radial-gradient(circle at 86% 14%, rgba(255, 214, 153, 0.5) 0%, transparent 38%),
+        radial-gradient(circle at 84% 86%, rgba(255, 224, 178, 0.55) 0%, transparent 42%),
+        radial-gradient(circle at 15% 88%, rgba(254, 232, 168, 0.6) 0%, transparent 45%);
+    }
+    body[data-page-theme="honey"] .clay-stage-card {
+      border-color: #FFC65C;
+      box-shadow: 0 16px 32px rgba(226, 158, 42, 0.22), 0 0 0 3px rgba(255, 255, 255, 0.9), inset 0 6px 14px #FFFFFF, inset 0 -8px 16px rgba(255, 224, 150, 0.38);
+    }
+    body[data-page-theme="honey"] .clay-soft-panel {
+      background: linear-gradient(180deg, #FFFFFF 0%, #FFFBF0 100%);
+      border-color: #FFE09E;
+      box-shadow: 0 12px 24px rgba(218, 154, 48, 0.16), 0 0 0 2px rgba(255, 255, 255, 0.9), inset 0 5px 10px #FFFFFF, inset 0 -6px 12px rgba(255, 224, 158, 0.3);
+    }
+    body[data-page-theme="honey"] .floating-pill-header {
+      background: linear-gradient(180deg, #FFB84D 0%, #F5921E 100%);
+      box-shadow: 0 6px 14px rgba(245, 146, 30, 0.34), inset 0 4px 6px rgba(255, 240, 204, 0.85), inset 0 -4px 6px rgba(186, 94, 0, 0.35);
+    }
+    body[data-page-theme="honey"] .floating-pill-soft {
+      background: linear-gradient(180deg, #FFEFCC 0%, #FFE0A3 100%);
+      color: #70420B;
+    }
+    body[data-page-theme="honey"] .title-ribbon {
+      border-color: #FFC65C;
+      box-shadow: 0 14px 26px rgba(226, 158, 42, 0.22), 0 4px 0 #F0A82E, inset 0 6px 12px #FFFFFF, inset 0 -6px 12px rgba(255, 220, 140, 0.45);
+    }
+    body[data-page-theme="honey"] .ribbon-tail-left,
+    body[data-page-theme="honey"] .ribbon-tail-right {
+      background: linear-gradient(180deg, #FFE8B3 0%, #FFCA66 100%);
+      border-color: #F7B645;
+    }
+    body[data-page-theme="honey"] .giant-char {
+      color: #6E3B10;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+      color: var(--text-main);
+      background-color: var(--bg-pink-1);
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(255, 255, 255, 0.85) 0%, transparent 36%),
+        radial-gradient(circle at 86% 14%, rgba(255, 232, 185, 0.45) 0%, transparent 38%),
+        radial-gradient(circle at 84% 86%, rgba(195, 232, 255, 0.45) 0%, transparent 40%),
+        radial-gradient(circle at 15% 88%, rgba(255, 198, 220, 0.55) 0%, transparent 45%);
+      background-attachment: fixed;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* 標楷體切換樣式 */
+    .font-kai {
+      font-family: 'DFKai-SB', 'BiauKai', '標楷體', 'Kaiti TC', 'STKaiti', serif !important;
+    }
+
+    /* 標題立體緞帶橫幅（含左右飄帶尾翼與 3D 糖果字） */
+    .title-ribbon-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 22px;
+    }
+
+    .ribbon-tail-left,
+    .ribbon-tail-right {
+      position: absolute;
+      bottom: -8px;
+      width: 44px;
+      height: 36px;
+      background: linear-gradient(180deg, #FFD3E0 0%, #FF9EB8 100%);
+      border: 3.5px solid #FF85A6;
+      z-index: 0;
+      box-shadow:
+        0 8px 14px rgba(226, 118, 152, 0.28),
+        inset 0 4px 6px rgba(255, 255, 255, 0.75);
+    }
+
+    .ribbon-tail-left {
+      left: -4px;
+      border-radius: 14px 4px 4px 16px;
+      transform: rotate(-12deg) skewX(-8deg);
+    }
+
+    .ribbon-tail-right {
+      right: -4px;
+      border-radius: 4px 14px 16px 4px;
+      transform: rotate(12deg) skewX(8deg);
+    }
+
+    .title-ribbon {
+      position: relative;
+      z-index: 10;
+      background: linear-gradient(180deg, #FFFFFF 0%, #FFF3F7 65%, #FFE3EC 100%);
+      border: 4px solid #FF97B3;
+      border-radius: 9999px;
+      box-shadow:
+        0 14px 26px rgba(226, 118, 152, 0.28),
+        0 4px 0 #F47A9E,
+        inset 0 6px 12px rgba(255, 255, 255, 1),
+        inset 0 -6px 12px rgba(255, 168, 194, 0.45);
+    }
+
+    .ribbon-char {
+      display: inline-block;
+      font-weight: 900;
+      -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.85);
+      text-shadow:
+        0 2px 0 rgba(255, 255, 255, 0.95),
+        0 4px 0 rgba(165, 68, 102, 0.24),
+        0 7px 12px rgba(180, 90, 120, 0.26);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .ribbon-char:hover {
+      transform: translateY(-4px) scale(1.12);
+    }
+
+    /* 標題緞帶角落迷你 3D 雙色扭蛋裝飾 */
+    .mini-cap-deco {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #FFFFFF;
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow:
+        0 4px 8px rgba(180, 90, 120, 0.25),
+        inset -3px -3px 5px rgba(0, 0, 0, 0.18),
+        inset 3px 3px 5px rgba(255, 255, 255, 0.8);
+    }
+
+    /* 白色半透明黏土卡片（一般） */
+    .clay-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-radius: 32px;
+      border: 3px solid rgba(255, 255, 255, 0.9);
+      box-shadow:
+        10px 14px 28px rgba(214, 126, 156, 0.22),
+        -6px -6px 18px rgba(255, 255, 255, 0.85),
+        inset -6px -8px 14px rgba(242, 182, 202, 0.28),
+        inset 6px 8px 14px rgba(255, 255, 255, 0.98);
+    }
+
+    /* 粉紅立體外框白底展示卡片（對應設計圖左側主展示區） */
+    .clay-stage-card {
+      background: linear-gradient(180deg, #FFFFFF 0%, #FFF9FB 100%);
+      border-radius: 36px;
+      border: 6px solid #FF9EB7;
+      box-shadow:
+        0 16px 32px rgba(224, 114, 150, 0.24),
+        0 0 0 3px rgba(255, 255, 255, 0.88),
+        inset 0 6px 14px rgba(255, 255, 255, 1),
+        inset 0 -8px 16px rgba(255, 190, 208, 0.35);
+    }
+
+    /* 淡粉圓框卡片（對應設計圖「已抽過的生字」與「待抽生字池」） */
+    .clay-soft-panel {
+      background: linear-gradient(180deg, #FFFDFD 0%, #FFF4F7 100%);
+      border-radius: 30px;
+      border: 4px solid #FFC4D4;
+      box-shadow:
+        0 12px 24px rgba(216, 128, 156, 0.18),
+        0 0 0 2px rgba(255, 255, 255, 0.9),
+        inset 0 5px 10px rgba(255, 255, 255, 0.95),
+        inset 0 -6px 12px rgba(255, 194, 212, 0.3);
+    }
+
+    /* 卡片頂部懸浮標題膠囊 */
+    .floating-pill-header {
+      background: linear-gradient(180deg, #FF8FAB 0%, #FF6B93 100%);
+      color: #FFFFFF;
+      border-radius: 9999px;
+      border: 3px solid rgba(255, 255, 255, 0.88);
+      box-shadow:
+        0 6px 14px rgba(255, 107, 147, 0.35),
+        inset 0 4px 6px rgba(255, 220, 232, 0.75),
+        inset 0 -4px 6px rgba(204, 46, 94, 0.35);
+    }
+
+    .floating-pill-soft {
+      background: linear-gradient(180deg, #FFE4EC 0%, #FFD0DE 100%);
+      color: #6B314C;
+      border-radius: 9999px;
+      border: 2.5px solid #FFFFFF;
+      box-shadow:
+        0 5px 12px rgba(214, 126, 156, 0.2),
+        inset 0 3px 6px rgba(255, 255, 255, 0.95),
+        inset 0 -3px 6px rgba(240, 155, 182, 0.35);
+    }
+
+    /* 頂部白色立體功能膠囊 */
+    .top-pill-btn {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, #FFFFFF 0%, #FFF1F5 100%);
+      color: #5E2D45;
+      border-radius: 9999px;
+      border: 2px solid #FFFFFF;
+      box-shadow:
+        0 6px 14px rgba(212, 126, 156, 0.2),
+        inset 0 3px 6px rgba(255, 255, 255, 1),
+        inset 0 -4px 6px rgba(240, 182, 200, 0.35);
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease;
+      cursor: pointer;
+    }
+
+    .top-pill-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+    }
+
+    .top-pill-btn:active {
+      transform: translateY(2px) scale(0.97);
+    }
+
+    /* 凹陷黏土輸入框 */
+    .clay-input {
+      background: rgba(255, 247, 250, 0.95);
+      border-radius: 22px;
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow:
+        inset 5px 5px 12px rgba(214, 146, 173, 0.26),
+        inset -5px -5px 12px rgba(255, 255, 255, 0.95),
+        0 4px 10px rgba(255, 255, 255, 0.6);
+      transition: all 0.25s ease;
+    }
+
+    .clay-input:focus {
+      outline: none;
+      background: #FFFFFF;
+      box-shadow:
+        inset 4px 4px 10px rgba(255, 133, 174, 0.28),
+        inset -4px -4px 10px rgba(255, 255, 255, 1),
+        0 0 0 4px rgba(255, 143, 181, 0.35);
+    }
+
+    /* 主要「轉動扭蛋！」金黃立體黏土按鈕（對應設計圖右下大金鈕） */
+    .clay-btn-primary {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, #FFE869 0%, #FFC933 55%, #F2A800 100%);
+      color: #FFFFFF;
+      text-shadow: 0 2px 4px rgba(168, 92, 0, 0.55);
+      border-radius: 9999px;
+      border: 4px solid rgba(255, 248, 200, 0.9);
+      box-shadow:
+        0 14px 26px rgba(230, 152, 0, 0.36),
+        0 5px 0 #D98A00,
+        inset 0 6px 12px rgba(255, 253, 224, 0.9),
+        inset 0 -6px 12px rgba(196, 114, 0, 0.42);
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .clay-btn-primary:hover:not(:disabled) {
+      transform: translateY(-3px) scale(1.03);
+      box-shadow:
+        0 18px 30px rgba(230, 152, 0, 0.42),
+        0 7px 0 #D98A00,
+        inset 0 6px 12px rgba(255, 253, 224, 0.95),
+        inset 0 -6px 12px rgba(196, 114, 0, 0.42);
+    }
+
+    .clay-btn-primary:active:not(:disabled) {
+      transform: translateY(4px) scale(0.97);
+      box-shadow:
+        0 6px 14px rgba(230, 152, 0, 0.3),
+        0 2px 0 #D98A00,
+        inset 0 4px 8px rgba(255, 253, 224, 0.8),
+        inset 0 -4px 8px rgba(196, 114, 0, 0.5);
+    }
+
+    .clay-btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      filter: grayscale(0.2);
+    }
+
+    /* 次要功能黏土按鈕共用基底 */
+    .clay-btn {
+      position: relative;
+      overflow: hidden;
+      border-radius: 9999px;
+      border: 2px solid rgba(255, 255, 255, 0.88);
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .clay-btn:hover:not(:disabled) {
+      transform: translateY(-2px) scale(1.03);
+    }
+
+    .clay-btn:active:not(:disabled) {
+      transform: translateY(2px) scale(0.96);
+    }
+
+    .clay-btn-white {
+      background: linear-gradient(145deg, #FFFFFF, #FFF0F5);
+      color: #5C3346;
+      box-shadow:
+        6px 8px 16px rgba(209, 134, 163, 0.22),
+        inset -4px -5px 10px rgba(235, 178, 200, 0.35),
+        inset 4px 5px 10px rgba(255, 255, 255, 0.95);
+    }
+
+    .clay-btn-blue {
+      background: linear-gradient(145deg, #8AD4FF, #4BB3FF);
+      color: #FFFFFF;
+      box-shadow:
+        6px 8px 16px rgba(75, 179, 255, 0.34),
+        inset -4px -5px 10px rgba(22, 118, 196, 0.35),
+        inset 4px 5px 10px rgba(217, 242, 255, 0.85);
+    }
+
+    .clay-btn-mint {
+      background: linear-gradient(145deg, #74E3B8, #36C994);
+      color: #FFFFFF;
+      box-shadow:
+        6px 8px 16px rgba(54, 201, 148, 0.34),
+        inset -4px -5px 10px rgba(20, 133, 93, 0.35),
+        inset 4px 5px 10px rgba(207, 255, 236, 0.85);
+    }
+
+    /* 輕量波紋點擊回饋 (Ripple Effect) */
+    .ripple-wave {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.62);
+      transform: scale(0);
+      animation: rippleAnim 0.6s ease-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes rippleAnim {
+      to {
+        transform: scale(2.8);
+        opacity: 0;
+      }
+    }
+
+    /* 超巨大且加粗的主展示生字（莓果紫立體黏土字感） */
+    .giant-char {
+      font-size: clamp(7.5rem, 20vw, 13.5rem);
+      font-weight: 900;
+      line-height: 1.04;
+      color: #822F57;
+      text-shadow:
+        0 2px 0 #9E426E,
+        0 5px 0 #5E1C3B,
+        0 9px 0 #47122B,
+        0 14px 20px rgba(186, 86, 128, 0.34),
+        0 0 28px rgba(255, 205, 224, 0.7);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* 標楷體專用：使用標準字重與細緻立體陰影，避免筆畫過粗糊在一起 */
+    .giant-char.font-kai {
+      font-weight: 400 !important;
+      text-shadow:
+        0 2px 0 rgba(70, 25, 45, 0.22),
+        0 6px 14px rgba(120, 70, 95, 0.18);
+    }
+
+    /* 生字彈出動畫 */
+    @keyframes charPop {
+      0% { transform: scale(0.35) rotate(-8deg); opacity: 0; }
+      65% { transform: scale(1.12) rotate(3deg); opacity: 1; }
+      85% { transform: scale(0.96) rotate(-1deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .animate-char-pop {
+      animation: charPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* 扭蛋機晃動動畫 */
+    @keyframes machineShake {
+      0%, 100% { transform: rotate(0deg) scale(1, 1) translateY(0); }
+      15% { transform: rotate(-4.5deg) scale(1.04, 0.96) translateY(-5px); }
+      35% { transform: rotate(4.5deg) scale(0.97, 1.04) translateY(-8px); }
+      55% { transform: rotate(-3.5deg) scale(1.03, 0.97) translateY(-4px); }
+      75% { transform: rotate(3.5deg) scale(0.98, 1.03) translateY(-7px); }
+    }
+
+    .animate-machine-shake {
+      animation: machineShake 0.32s ease-in-out infinite;
+    }
+
+    /* 旋鈕強力旋轉動畫 */
+    @keyframes knobSpin {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(180deg) scale(1.12); }
+      65% { transform: rotate(540deg) scale(1.06); }
+      100% { transform: rotate(720deg) scale(1); }
+    }
+
+    .animate-knob-spin {
+      animation: knobSpin 0.85s cubic-bezier(0.34, 1.4, 0.64, 1);
+    }
+
+    /* 已抽過生字的彩色 3D 圓形立體球徽章（對應設計圖左下彩色圓球） */
+    .drawn-ball-badge {
+      position: relative;
+      border-radius: 9999px;
+      border: 2.5px solid rgba(255, 255, 255, 0.85);
+      box-shadow:
+        0 8px 14px rgba(186, 102, 134, 0.25),
+        inset -5px -6px 10px rgba(0, 0, 0, 0.22),
+        inset 5px 6px 10px rgba(255, 255, 255, 0.72);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      animation: badgePop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    .drawn-ball-badge:hover {
+      transform: translateY(-3px) scale(1.1);
+    }
+
+    @keyframes badgePop {
+      0% { transform: scale(0.3) rotate(-12deg); opacity: 0; }
+      70% { transform: scale(1.12) rotate(4deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    /* 待抽生字池小方塊 */
+    .pending-tile {
+      background: linear-gradient(180deg, #FFFFFF 0%, #FFF1F5 100%);
+      color: #6B2D4B;
+      border-radius: 12px;
+      border: 2px solid #FFD1DF;
+      box-shadow:
+        0 3px 6px rgba(214, 126, 156, 0.16),
+        inset 0 2px 4px #FFFFFF;
+    }
+
+    /* 年級切換膠囊按鈕 */
+    .grade-tab-btn {
+      border-radius: 9999px;
+      border: 2px solid #FFFFFF;
+      font-weight: 900;
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, background 0.2s ease;
+      cursor: pointer;
+    }
+
+    .grade-tab-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .grade-tab-btn.is-active {
+      background: linear-gradient(180deg, #FF8FAB 0%, #FF5C8A 100%);
+      color: #FFFFFF;
+      box-shadow:
+        0 6px 14px rgba(255, 92, 138, 0.32),
+        inset 0 3px 6px rgba(255, 224, 234, 0.8);
+    }
+
+    /* 漂浮立體小雲朵裝飾（蓬鬆三球黏土雲） */
+    @keyframes floatCloud {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .clay-cloud {
+      position: absolute;
+      background: linear-gradient(180deg, #FFFFFF 0%, #EFF5FC 100%);
+      border-radius: 9999px;
+      box-shadow:
+        0 8px 16px rgba(200, 130, 160, 0.16),
+        inset 0 -4px 8px rgba(196, 212, 235, 0.7),
+        inset 0 4px 6px #FFFFFF;
+      animation: floatCloud 3.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .clay-cloud::before,
+    .clay-cloud::after {
+      content: '';
+      position: absolute;
+      background: linear-gradient(180deg, #FFFFFF 0%, #F4F8FD 100%);
+      border-radius: 50%;
+      box-shadow: inset 0 3px 5px #FFFFFF;
+    }
+
+    .clay-cloud::before {
+      width: 52%;
+      height: 115%;
+      top: -48%;
+      left: 16%;
+    }
+
+    .clay-cloud::after {
+      width: 42%;
+      height: 92%;
+      top: -32%;
+      right: 16%;
+    }
+
+    /* 扭蛋機兩側「轉動」弧形動態提示箭頭 */
+    .spin-arrow-hint {
+      color: #C8527B;
+      opacity: 0.72;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+    }
+
+    .spin-arrow-hint.is-active {
+      opacity: 1;
+      color: #FF3B6B;
+      transform: scale(1.14);
+    }
+
+    /* ========================================================================
+       鮮豔高立體感 3D 雙色扭蛋球與翻滾動力動畫
+       ======================================================================== */
+    .capsule-3d {
+      position: absolute;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 1.5px solid rgba(255, 255, 255, 0.7);
+      box-shadow:
+        0 5px 10px rgba(0, 0, 0, 0.24),
+        inset -5px -6px 10px rgba(0, 0, 0, 0.22),
+        inset 4px 4px 8px rgba(255, 255, 255, 0.75);
+      transform: translate(var(--base-x), var(--base-y)) rotate(var(--base-rot));
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      will-change: transform;
+    }
+
+    .capsule-3d-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 52%;
+      background: var(--cap-top);
+      box-shadow: inset 0 4px 6px rgba(255, 255, 255, 0.55);
+    }
+
+    .capsule-3d-bottom {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 48%;
+      background: linear-gradient(180deg, #FFFFFF 0%, #E8EEF5 100%);
+      box-shadow: inset 0 -5px 8px rgba(120, 140, 175, 0.35);
+    }
+
+    .capsule-3d-seam {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 100%;
+      height: 2.5px;
+      transform: translateY(-50%);
+      background: rgba(0, 0, 0, 0.16);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+
+    .capsule-3d-shine {
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      width: 11px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+      transform: rotate(-28deg);
+      pointer-events: none;
+    }
+
+    @keyframes capsuleIdleBob {
+      0%, 100% {
+        transform: translate(var(--base-x), var(--base-y)) rotate(var(--base-rot));
+      }
+      50% {
+        transform: translate(var(--base-x), calc(var(--base-y) - 3px)) rotate(calc(var(--base-rot) + 5deg));
+      }
+    }
+
+    .capsule-3d.is-idle {
+      animation: capsuleIdleBob 2.6s ease-in-out infinite;
+      animation-delay: var(--idle-delay);
+    }
+
+    @keyframes capsuleTumble {
+      0% {
+        transform: translate(var(--base-x), var(--base-y)) rotate(var(--base-rot));
+      }
+      22% {
+        transform: translate(var(--tx1), var(--ty1)) rotate(calc(var(--base-rot) + var(--spin1))) scale(1.08);
+      }
+      50% {
+        transform: translate(var(--tx2), var(--ty2)) rotate(calc(var(--base-rot) + var(--spin2))) scale(0.95);
+      }
+      78% {
+        transform: translate(var(--tx3), var(--ty3)) rotate(calc(var(--base-rot) + var(--spin3))) scale(1.05);
+      }
+      100% {
+        transform: translate(var(--base-x), var(--base-y)) rotate(calc(var(--base-rot) + 360deg));
+      }
+    }
+
+    .is-tumbling .capsule-3d {
+      animation: capsuleTumble 0.42s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite !important;
+      animation-delay: var(--tumble-delay) !important;
+    }
+
+    @keyframes mixerSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(720deg); }
+    }
+
+    .animate-mixer-spin {
+      animation: mixerSpin 0.42s linear infinite;
+    }
+
+    /* 扭蛋從發光拱門出蛋口彈出掉落動畫 */
+    @keyframes capsuleDropOut {
+      0% { transform: translateY(-22px) scale(0.45); opacity: 0; }
+      55% { transform: translateY(3px) scale(1.12); opacity: 1; }
+      80% { transform: translateY(-2px) scale(0.96); opacity: 1; }
+      100% { transform: translateY(0px) scale(1); opacity: 1; }
+    }
+
+    .animate-capsule-drop {
+      animation: capsuleDropOut 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* 機台款式文字膠囊按鈕（對應設計圖上方彩色膠囊列） */
+    .theme-pill-btn {
+      position: relative;
+      overflow: hidden;
+      padding: 6px 13px;
+      border-radius: 9999px;
+      border: 2.5px solid rgba(255, 255, 255, 0.9);
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 0.82rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+      box-shadow:
+        0 5px 10px rgba(180, 110, 140, 0.22),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.18),
+        inset 0 3px 6px rgba(255, 255, 255, 0.55);
+    }
+
+    .theme-pill-btn:hover {
+      transform: translateY(-2px) scale(1.05);
+    }
+
+    .theme-pill-btn.is-active {
+      transform: scale(1.07);
+      box-shadow:
+        0 0 0 3px #FF5C8A,
+        0 8px 16px rgba(255, 92, 138, 0.35),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.18),
+        inset 0 3px 6px rgba(255, 255, 255, 0.65);
+    }
+
+    .machine-part {
+      transition: background 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+    }
+
+    /* 慶祝彩帶粒子 */
+    .confetti-piece {
+      position: fixed;
+      pointer-events: none;
+      z-index: 60;
+      border-radius: 6px;
+      animation: confettiFall 1.35s cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(0.6); opacity: 0; }
+    }
+
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: rgba(255, 230, 238, 0.6); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 143, 181, 0.55); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 102, 153, 0.75); }
+  </style>
+</head>
+<body class="p-3 sm:p-5 md:p-6 flex flex-col items-center">
+
+  <!-- Toast 提示訊息 -->
+  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-[92%] max-w-md"></div>
+
+  <!-- ========================================================================
+       主容器（寬螢幕左右雙欄對應設計圖，平板與手機自動優雅堆疊）
+       ======================================================================== -->
+  <div class="w-full max-w-6xl flex flex-col gap-6 sm:gap-7">
+
+    <!-- 頂部橫幅列：左側七彩緞帶標題 + 右側控制膠囊與機台款式列 -->
+    <header class="w-full flex flex-col lg:flex-row items-center justify-between gap-4">
+      <!-- 左側：立體粉嫩飄帶標題（含左右尾翼與迷你雙色扭蛋） -->
+      <div class="relative flex items-center justify-center shrink-0 py-1">
+        <span class="hidden sm:inline-block absolute -top-2 left-0 text-xl text-amber-400 animate-bounce select-none" style="animation-duration: 2.6s;">⭐</span>
+        <span class="hidden sm:inline-block absolute -bottom-1 right-1 text-lg text-sky-400 animate-pulse select-none">✦</span>
+
+        <div class="title-ribbon-wrap">
+          <div class="ribbon-tail-left"></div>
+          <div class="ribbon-tail-right"></div>
+
+          <div class="title-ribbon px-5 sm:px-7 py-2.5 sm:py-3 flex items-center gap-1.5 sm:gap-2 select-none">
+            <!-- 左側迷你雙色扭蛋 -->
+            <div class="mini-cap-deco -rotate-12" style="background: linear-gradient(180deg, #FFE047 50%, #FFFFFF 50%);"></div>
+
+            <h1 class="text-2xl sm:text-3xl md:text-[2.15rem] tracking-wider flex items-center">
+              <span class="ribbon-char -rotate-3" style="color:#FF4D73;">歡</span>
+              <span class="ribbon-char rotate-2" style="color:#FF7A3D;">樂</span>
+              <span class="ribbon-char -rotate-2" style="color:#FFB020;">生</span>
+              <span class="ribbon-char rotate-3" style="color:#22B8FF;">字</span>
+              <span class="ribbon-char -rotate-2" style="color:#9B51E0;">扭</span>
+              <span class="ribbon-char rotate-2" style="color:#FF5292;">蛋</span>
+              <span class="ribbon-char -rotate-3" style="color:#FF8C24;">機</span>
+            </h1>
+
+            <!-- 右側迷你雙色扭蛋 -->
+            <div class="mini-cap-deco rotate-12" style="background: linear-gradient(180deg, #FF4D73 50%, #FFFFFF 50%);"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右側：功能膠囊列 + 機台款式切換列 -->
+      <div class="flex flex-col items-center lg:items-end gap-2.5 w-full lg:w-auto">
+        <!-- 第一排：名單控制、匯入、計數與字體/音效 -->
+        <div class="flex flex-wrap items-center justify-center lg:justify-end gap-2">
+          <button type="button" onclick="toggleSettingsPanel(event, 'preset')"
+                  class="top-pill-btn px-3.5 py-1.5 text-xs sm:text-sm font-black">
+            📚 預設名單（三～五年級）
+          </button>
+          <button type="button" onclick="toggleSettingsPanel(event, 'custom')"
+                  class="top-pill-btn px-3.5 py-1.5 text-xs sm:text-sm font-black">
+            ✍️ 自訂生字區
+          </button>
+          <button type="button" onclick="document.getElementById('wordFileInput').click()"
+                  class="top-pill-btn px-3.5 py-1.5 text-xs sm:text-sm font-black">
+            📄 批次匯入 Word/TXT
+          </button>
+          <div class="px-3.5 py-1.5 rounded-full bg-white/90 border-2 border-pink-200 text-xs sm:text-sm font-black text-[#6B2D4B] shadow-sm">
+            剩餘生字：<span id="remainingCountBadge" class="text-rose-500 text-base">19</span> / <span id="totalCountBadge">19</span>
+          </div>
+          <button id="fontToggleBtn" type="button" onclick="toggleCharFont(event)"
+                  class="top-pill-btn px-3 py-1.5 text-xs sm:text-sm font-black" title="切換標楷體 / 圓體">
+            ✏️ <span id="fontToggleLabel">標楷體</span>
+          </button>
+          <button id="soundToggleBtn" type="button" onclick="toggleSound(event)"
+                  class="top-pill-btn px-3 py-1.5 text-xs sm:text-sm font-black" title="切換音效">
+            <span id="soundIcon">🔊</span>
+          </button>
+        </div>
+
+        <!-- 第二排：5 款鮮豔扭蛋機台切換膠囊 -->
+        <div id="machineThemeSwitcher" class="flex flex-wrap items-center justify-center lg:justify-end gap-2">
+          <span class="text-xs sm:text-sm font-black text-[#7D445E] mr-0.5">機台款式：</span>
+          <button type="button" data-theme="classic" onclick="applyMachineTheme('classic', event)"
+                  class="theme-pill-btn is-active"
+                  style="background: linear-gradient(180deg, #FF6675, #E62943);">🍓 經典紅</button>
+          <button type="button" data-theme="space" onclick="applyMachineTheme('space', event)"
+                  class="theme-pill-btn"
+                  style="background: linear-gradient(180deg, #4CC9F0, #2563EB);">🚀 太空藍</button>
+          <button type="button" data-theme="dino" onclick="applyMachineTheme('dino', event)"
+                  class="theme-pill-btn"
+                  style="background: linear-gradient(180deg, #52E89B, #12B862);">🦕 森林綠</button>
+          <button type="button" data-theme="unicorn" onclick="applyMachineTheme('unicorn', event)"
+                  class="theme-pill-btn"
+                  style="background: linear-gradient(180deg, #D98BFF, #9333EA);">🦄 夢幻紫</button>
+          <button type="button" data-theme="sunny" onclick="applyMachineTheme('sunny', event)"
+                  class="theme-pill-btn"
+                  style="background: linear-gradient(180deg, #FFE047, #F59E0B); color:#5E3500; text-shadow:none;">⚡ 閃電黃</button>
+        </div>
+
+        <!-- 第三排：4 款課堂版面風格切換膠囊 -->
+        <div id="pageThemeSwitcher" class="flex flex-wrap items-center justify-center lg:justify-end gap-2">
+          <span class="text-xs sm:text-sm font-black text-[#7D445E] mr-0.5">版面風格：</span>
+          <button type="button" data-page-style="pink" onclick="applyPageTheme('pink', event)"
+                  class="theme-pill-btn is-active"
+                  style="background: linear-gradient(180deg, #FF9EBA, #FF6E9A);">🌸 粉嫩糖果</button>
+          <button type="button" data-page-style="sky" onclick="applyPageTheme('sky', event)"
+                  class="theme-pill-btn"
+                  style="background: linear-gradient(180deg, #7CC8FF, #3B9EFF);">☁️ 晴空樂園</button>
+          <button type="button" data-page-style="mint" onclick="applyPageTheme('mint', event)"
+                  class="theme-pill-btn"
+                  style="background: linear-gradient(180deg, #6EE0AE, #1EB97A);">🌿 護眼森林</button>
+          <button type="button" data-page-style="honey" onclick="applyPageTheme('honey', event)"
+                  class="theme-pill-btn"
+                  style="background: linear-gradient(180deg, #FFD666, #F59E0B); color:#5E3500; text-shadow:none;">🍯 暖陽蜂蜜</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         核心雙欄互動區（左：超大生字卡片＋已抽過圓球區 ｜ 右：立體扭蛋機＋金黃按鈕＋待抽池）
+         ====================================================================== -->
+    <main class="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-start">
+
+      <!-- 左半邊（佔 7 欄）：剛抽中生字超大舞台 + 下方已抽過生字專區 -->
+      <div class="lg:col-span-7 flex flex-col gap-7 pt-3">
+
+        <!-- 剛抽中的生字（粉紅立體外框白卡） -->
+        <section class="clay-stage-card relative px-5 sm:px-8 pt-9 pb-6 flex flex-col items-center justify-between min-h-[330px] sm:min-h-[390px]">
+          <!-- 頂部懸浮粉紅標題膠囊 -->
+          <div id="stageHeaderPill" class="floating-pill-header absolute -top-5 left-1/2 -translate-x-1/2 px-6 py-1.5 text-sm sm:text-lg font-black whitespace-nowrap">
+            剛抽中的生字
+          </div>
+
+          <!-- 中央超大生字 + 右側朗讀按鈕 -->
+          <div id="stageDisplayArea" class="w-full my-auto py-3 flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-8 relative">
+            <span class="hidden sm:inline-block text-3xl text-amber-400 select-none animate-pulse">✦</span>
+
+            <div id="currentCharDisplay" onclick="speakCurrentChar(event)" class="giant-char select-none text-center" title="點擊生字可再唸一次">
+              <span class="text-4xl sm:text-5xl md:text-6xl font-black text-pink-300 tracking-widest block py-8">
+                準備好了嗎？
+              </span>
+            </div>
+
+            <!-- 語音朗讀互動區 -->
+            <div class="flex flex-col items-center gap-2.5">
+              <span class="hidden sm:inline-block text-2xl text-amber-400 select-none">✨</span>
+              <button id="speakBtn" type="button" onclick="speakCurrentChar(event)" disabled
+                      class="clay-btn clay-btn-white px-4 py-2.5 text-sm sm:text-base font-black text-[#7D2E54] flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+                <span class="text-xl sm:text-2xl">🔊</span>
+                <span>唸出讀音</span>
+              </button>
+              <span id="currentOrderTag" class="px-3 py-1 rounded-full bg-pink-100 text-pink-700 font-black text-xs hidden">
+                第 1 顆扭蛋
+              </span>
+              <button id="refillQuickBtn" type="button" onclick="confirmResetPool(event)"
+                      class="clay-btn clay-btn-mint px-4 py-2 text-sm font-black flex items-center gap-1.5 hidden">
+                <span>🔄</span>
+                <span>重新裝滿</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 底部課次生字總覽條 -->
+          <div class="w-full pt-3 mt-2 border-t-2 border-pink-100/90 text-center">
+            <p id="lessonPreviewText" class="text-xs sm:text-base font-black text-[#6B334E] tracking-widest break-all leading-relaxed">
+              目前名單：烈暈昏艙途捲喪獸渾擱礁筏塌捏燒臼烤爐欲
+            </p>
+          </div>
+        </section>
+
+        <!-- 下方專屬區塊：「已抽過」彩色立體圓球排列區 -->
+        <section class="clay-soft-panel relative px-5 sm:px-6 pt-8 pb-5">
+          <!-- 懸浮標題膠囊 -->
+          <div class="floating-pill-soft absolute -top-4 left-1/2 -translate-x-1/2 px-5 py-1 text-xs sm:text-sm font-black whitespace-nowrap flex items-center gap-2">
+            <span>已抽過的生字（不重複抽籤區）</span>
+            <span id="drawnCountBadge" class="px-2 py-0.5 rounded-full bg-white text-rose-500 text-xs">0 / 19</span>
+          </div>
+
+          <!-- 右上角清空重抽小鈕 -->
+          <div class="flex justify-end mb-2 -mt-2">
+            <button type="button" onclick="confirmResetPool(event)"
+                    class="text-xs sm:text-sm font-black text-rose-500 hover:text-rose-600 px-3 py-1 rounded-full bg-white/80 border border-pink-200 shadow-sm transition-transform hover:scale-105 active:scale-95">
+              🔄 清空重抽
+            </button>
+          </div>
+
+          <!-- 已抽過生字彩色圓球容器 -->
+          <div id="drawnListContainer" class="min-h-[84px] flex flex-wrap items-center justify-center gap-3 sm:gap-3.5 py-1">
+            <p class="w-full text-center text-pink-400/90 font-bold text-sm sm:text-base py-3">
+              還沒抽出任何生字喔！快按下右邊的「轉動扭蛋！」吧 🎉
+            </p>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- 右半邊（佔 5 欄）：立體扭蛋機 + 金黃按鈕 + 待抽生字池 -->
+      <div class="lg:col-span-5 flex flex-col items-center gap-5 pt-1 relative">
+
+        <!-- 扭蛋機視覺舞台（含漂浮白雲與閃亮星星） -->
+        <div class="relative w-full flex flex-col items-center justify-center pt-2">
+          <!-- 背景漂浮立體雲朵與星星 -->
+          <div class="clay-cloud w-16 h-6 top-16 left-2 sm:left-6 opacity-95"></div>
+          <div class="clay-cloud w-20 h-7 top-12 right-2 sm:right-5 opacity-95" style="animation-delay: 1.1s;"></div>
+          <div class="clay-cloud w-14 h-5 top-40 right-3 sm:right-7 opacity-90" style="animation-delay: 2s;"></div>
+          <span class="absolute top-3 left-12 text-xl text-amber-400 select-none pointer-events-none animate-pulse">✦</span>
+          <span class="absolute top-5 right-14 text-2xl text-amber-400 select-none pointer-events-none">✨</span>
+          <span class="absolute bottom-8 left-8 text-lg text-pink-400 select-none pointer-events-none">★</span>
+
+          <!-- 左側「轉動」弧形動態提示 -->
+          <div id="turnArrowLeft" class="spin-arrow-hint hidden sm:flex flex-col items-center absolute bottom-16 left-3 md:left-6 z-20 select-none">
+            <span class="text-xs font-black tracking-widest mb-0.5">轉動</span>
+            <svg width="26" height="58" viewBox="0 0 26 58" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M18 6C7 16 7 42 18 52" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+              <path d="M11 8L19 5L18 14" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M11 50L19 53L18 44" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <!-- 右側弧形動態提示 -->
+          <div id="turnArrowRight" class="spin-arrow-hint hidden sm:flex flex-col items-center absolute bottom-16 right-4 md:right-7 z-20 select-none">
+            <svg width="26" height="58" viewBox="0 0 26 58" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M8 6C19 16 19 42 8 52" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+              <path d="M15 8L7 5L8 14" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M15 50L7 53L8 44" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <!-- 圓滾滾 3D 黏土扭蛋機本體 -->
+          <div id="gashaponMachine" class="relative w-60 sm:w-64 flex flex-col items-center select-none z-10">
+            <!-- 圓弧頂蓋 + 亮黃環圈 -->
+            <div id="machineCap" class="machine-part w-32 h-9 rounded-t-[32px] border-2 border-white/80 z-20 relative flex items-center justify-center"
+                 style="background: linear-gradient(180deg, #FF6675, #FF2E4C, #D91E36); box-shadow: inset -4px -5px 8px rgba(135,0,28,0.4), inset 4px 4px 8px rgba(255,205,215,0.85), 0 4px 10px rgba(217,30,54,0.28);">
+              <div class="w-12 h-2 rounded-full bg-white/60 -mt-1.5"></div>
+            </div>
+            <div id="machineCapRim" class="machine-part w-36 h-3 -mt-1.5 rounded-full border border-white/80 z-20 shadow-sm"
+                 style="background: linear-gradient(90deg, #FFE066, #FFF3A1, #FACC15);"></div>
+
+            <!-- 超圓潤高光玻璃球罩 -->
+            <div id="machineGlass" class="machine-part w-56 h-56 -mt-2 rounded-full bg-gradient-to-br from-white/90 via-sky-50/50 to-blue-200/60 border-4 border-white relative overflow-hidden z-10"
+                 style="box-shadow: inset -14px -16px 26px rgba(64,132,214,0.26), inset 12px 12px 24px rgba(255,255,255,0.98), 0 14px 28px rgba(217,30,54,0.2);">
+              <!-- 玻璃球面高光反光 -->
+              <div class="absolute top-3 left-6 w-16 h-8 rounded-full bg-white/85 -rotate-[28deg] blur-[0.5px] pointer-events-none z-30"></div>
+              <div class="absolute top-12 left-4 w-5 h-5 rounded-full bg-white/80 pointer-events-none z-30"></div>
+              <div class="absolute bottom-5 right-6 w-10 h-4 rounded-full bg-white/50 -rotate-[25deg] pointer-events-none z-30"></div>
+
+              <!-- 內部底部攪拌轉盤 -->
+              <div id="domeMixer" class="machine-part absolute -bottom-5 left-1/2 -translate-x-1/2 w-24 h-10 rounded-full border-4 border-amber-300/80 bg-gradient-to-r from-amber-400 via-yellow-200 to-amber-400 opacity-85 z-10 pointer-events-none">
+                <div class="w-full h-1.5 bg-orange-500/70 absolute top-1/2 -translate-y-1/2 rounded-full"></div>
+              </div>
+
+              <!-- 動態 3D 雙色扭蛋球池 -->
+              <div id="capsuleDomePool" class="w-full h-full relative z-20"></div>
+            </div>
+
+            <!-- 圓潤方胖 3D 機身（左側旋鈕＋金幣徽章 ｜ 右側投幣口＋發光拱門出蛋口） -->
+            <div id="machineBody" class="machine-part w-52 sm:w-56 h-40 -mt-7 rounded-[34px] border-3 border-white/80 pt-5 pb-3 px-4 flex flex-col justify-between relative z-20"
+                 style="background: linear-gradient(180deg, #FF5C6C, #F2354B, #D91E36); box-shadow: 0 16px 28px rgba(217,30,54,0.3), inset -10px -10px 18px rgba(130,0,24,0.4), inset 10px 10px 18px rgba(255,195,205,0.75);">
+
+              <!-- 上排：左側金色大旋鈕 + 右側金屬投幣口 -->
+              <div class="w-full flex items-center justify-between px-1">
+                <!-- 大型立體金色旋鈕 -->
+                <div id="machineKnob" onclick="handleDrawClick(event)"
+                     class="machine-part w-14 h-14 rounded-full border-3 border-white flex items-center justify-center cursor-pointer transition-transform hover:scale-110 active:scale-95"
+                     style="background: linear-gradient(135deg, #FFF176, #FFC107, #F59E0B); box-shadow: 0 6px 12px rgba(120,10,30,0.38), inset -4px -4px 8px rgba(185,95,0,0.45), inset 4px 4px 8px rgba(255,255,220,0.95);"
+                     title="點擊旋鈕轉動扭蛋！">
+                  <div class="w-10 h-3.5 rounded-full bg-gradient-to-b from-white to-amber-100 shadow-md border border-amber-200"></div>
+                </div>
+
+                <!-- 右側圓形金屬投幣孔 -->
+                <div class="w-10 h-10 rounded-full bg-gradient-to-b from-slate-100 to-slate-300 border-2 border-white flex items-center justify-center shadow-md"
+                     style="box-shadow: inset -2px -3px 5px rgba(100,116,139,0.4), inset 2px 3px 5px #FFFFFF;">
+                  <div class="w-2 h-5 rounded-full bg-slate-700 shadow-inner"></div>
+                </div>
+              </div>
+
+              <!-- 下排：左側金幣徽章 + 右側發光拱門出蛋口與小托盤 -->
+              <div class="w-full flex items-end justify-between px-1 mt-1">
+                <!-- 左下主題徽章 -->
+                <div id="machineBadge" class="machine-part w-11 h-11 rounded-full border-2 border-amber-100 flex items-center justify-center text-lg font-black text-amber-800 shadow-md mb-1"
+                     style="background: linear-gradient(145deg, #FFF08A, #FBBF24); box-shadow: inset -3px -3px 6px rgba(180,95,0,0.35), inset 3px 3px 6px rgba(255,255,230,0.9);">
+                  ⭐
+                </div>
+
+                <!-- 右下發光拱門出蛋口 + 接蛋小托盤 -->
+                <div class="relative flex flex-col items-center">
+                  <div id="machineChute" class="machine-part w-16 h-14 rounded-t-full rounded-b-xl border-3 border-amber-200 flex items-end justify-center pb-1 overflow-hidden relative"
+                       style="background: radial-gradient(circle at 50% 60%, #FFF7B2 0%, #FFB703 55%, #C95B00 100%); box-shadow: inset 0 5px 10px rgba(120,45,0,0.45), 0 0 14px rgba(255,220,100,0.65);">
+                    <!-- 彈出的立體扭蛋（顯示抽出的生字） -->
+                    <div id="exitCapsule" class="w-10 h-10 rounded-full border-2 border-white opacity-0 relative overflow-hidden shadow-md flex items-center justify-center">
+                      <div id="exitCapsuleTop" class="absolute top-0 left-0 w-full h-1/2 bg-rose-400"></div>
+                      <div class="absolute bottom-0 left-0 w-full h-1/2 bg-white"></div>
+                      <span id="exitCapsuleChar" class="relative z-10 text-base font-black text-[#5A2640] drop-shadow-sm"></span>
+                    </div>
+                  </div>
+                  <!-- 白色小接蛋托盤 -->
+                  <div class="w-14 h-2.5 -mt-1 rounded-full bg-gradient-to-b from-white to-slate-200 border border-white shadow-md"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 底部撞色立體底座（呼應設計圖可愛青藍底座） -->
+            <div id="machineBase" class="machine-part w-56 sm:w-60 h-6 -mt-2 rounded-full border-2 border-white/85 z-10"
+                 style="background: linear-gradient(180deg, #5CE1E6, #2CB5C4); box-shadow: 0 10px 18px rgba(44,181,196,0.32), inset 0 -4px 8px rgba(14,116,144,0.4), inset 0 4px 6px rgba(224,252,255,0.85);"></div>
+          </div>
+        </div>
+
+        <!-- 超顯眼金黃「轉動扭蛋！」大按鈕 + 空白鍵提示 -->
+        <div class="w-full flex flex-col items-center gap-2">
+          <button id="spinBtn" type="button" onclick="handleDrawClick(event)"
+                  class="clay-btn-primary w-full max-w-[270px] py-3.5 px-8 text-2xl sm:text-3xl font-black tracking-wider flex items-center justify-center gap-2.5">
+            <span id="spinBtnIcon" class="inline-block text-2xl sm:text-3xl">🎲</span>
+            <span id="spinBtnText">轉動扭蛋！</span>
+          </button>
+          <p class="text-xs font-black text-[#8F5670]">鍵盤 [空白鍵] 也可快速轉動扭蛋</p>
+        </div>
+
+        <!-- 待抽生字池小卡片（對應設計圖右下「待抽生字池」，附神秘隱藏切換） -->
+        <section class="clay-soft-panel w-full p-4">
+          <div class="flex items-center justify-between mb-2.5 gap-2">
+            <span class="px-3.5 py-1 rounded-full bg-pink-100 text-[#6B2D4B] font-black text-xs sm:text-sm border border-white">
+              待抽生字池
+            </span>
+            <div class="flex items-center gap-2">
+              <span id="pendingCountMini" class="text-xs font-black text-rose-500">剩 19 字</span>
+              <button id="togglePendingBtn" type="button" onclick="togglePendingVisibility(event)"
+                      class="text-xs font-black px-2.5 py-1 rounded-full bg-white border border-pink-200 text-[#7D445E] hover:bg-pink-50 transition-colors cursor-pointer">
+                🙈 隱藏增加驚喜
+              </button>
+            </div>
+          </div>
+          <div id="pendingPoolContainer" class="flex flex-wrap items-center justify-center sm:justify-start gap-2 max-h-36 overflow-y-auto p-1">
+            <!-- 由 JS 動態填入尚未抽出的生字小磚塊 -->
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- ======================================================================
+         教師專屬：自訂生字名單 & Word 批次匯入管理區
+         ====================================================================== -->
+    <section id="settingsPanel" class="clay-card p-5 sm:p-6 md:p-7">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl sm:text-3xl">👩‍🏫</span>
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black text-[#5A2640]">教師生字名單管理與匯入</h2>
+            <p class="text-xs sm:text-sm font-bold text-[#8F5670]">可切換三～五年級上學期各課、直接貼上文字，或批次上傳 Word 檔（.docx / .doc / .txt）</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 flex flex-col gap-3.5">
+          <!-- 年級快速切換分頁（三上 / 四上 / 五上） -->
+          <div id="gradeTabGroup" class="flex flex-wrap items-center gap-2">
+            <span class="text-sm sm:text-base font-black text-[#6B3D52]">🎒 選擇年級：</span>
+            <button type="button" data-grade="G3" onclick="selectGradeTab('G3', true, event)"
+                    class="grade-tab-btn bg-white text-[#6B3D52] px-4 py-1.5 text-sm shadow-sm">
+              🌱 三年級上學期
+            </button>
+            <button type="button" data-grade="G4" onclick="selectGradeTab('G4', true, event)"
+                    class="grade-tab-btn bg-white text-[#6B3D52] px-4 py-1.5 text-sm shadow-sm">
+              🌼 四年級上學期
+            </button>
+            <button type="button" data-grade="G5" onclick="selectGradeTab('G5', true, event)"
+                    class="grade-tab-btn is-active px-4 py-1.5 text-sm shadow-sm">
+              🌟 五年級上學期
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="presetLessonSelect" class="text-sm sm:text-base font-black text-[#6B3D52]">
+              📚 快速載入課次：
+            </label>
+            <select id="presetLessonSelect" onchange="loadPresetLesson(this.value)"
+                    class="clay-input px-4 py-2 text-sm sm:text-base font-bold text-[#5A2640] cursor-pointer flex-1 min-w-[200px]">
+              <!-- 由 JavaScript 依所選年級動態填入第 1～12 課 -->
+            </select>
+          </div>
+
+          <div>
+            <label for="vocabTextarea" class="block text-sm sm:text-base font-black text-[#6B3D52] mb-1.5">
+              ✍️ 直接貼上或編輯生字（系統會自動擷取不重複的國字）：
+            </label>
+            <textarea id="vocabTextarea" rows="4"
+                      placeholder="請直接貼上國語生字，例如：烈暈昏艙途捲喪獸渾擱礁筏塌捏燒臼烤爐欲"
+                      class="clay-input w-full p-4 text-lg sm:text-xl font-bold tracking-widest text-[#5A2640] resize-y"></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="button" onclick="applyCustomList(event)"
+                    class="clay-btn clay-btn-mint px-6 py-3 text-base sm:text-lg font-black flex items-center gap-2">
+              <span>✅</span>
+              <span>套用生字並裝填扭蛋機</span>
+            </button>
+
+            <button type="button" onclick="restoreDefaultList(event)"
+                    class="clay-btn clay-btn-white px-4 py-3 text-sm sm:text-base font-bold flex items-center gap-1.5">
+              <span>↩️</span>
+              <span>恢復預設名單</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 flex flex-col justify-between gap-3">
+          <div id="dropZone"
+               onclick="document.getElementById('wordFileInput').click()"
+               class="clay-input flex-1 min-h-[190px] p-5 flex flex-col items-center justify-center text-center gap-3 cursor-pointer border-2 border-dashed border-pink-300 hover:border-pink-500 transition-colors">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-300 to-blue-400 flex items-center justify-center text-3xl text-white shadow-md">
+              📄
+            </div>
+            <div>
+              <p class="text-base sm:text-lg font-black text-[#5A2640]">批次上傳 Word 檔匯入生字</p>
+              <p class="text-xs sm:text-sm font-bold text-[#8F5670] mt-1">
+                點擊選擇或將檔案拖曳到此處<br>
+                支援 <span class="text-pink-600">.docx</span>、<span class="text-pink-600">.doc</span>、<span class="text-pink-600">.txt</span>（可一次選取多個檔案）
+              </p>
+            </div>
+            <input id="wordFileInput" type="file" accept=".docx,.doc,.txt" multiple class="hidden" onchange="handleWordUpload(event)">
+          </div>
+
+          <div id="uploadStatusBox" class="hidden px-4 py-2.5 rounded-2xl bg-sky-50 border border-sky-200 text-sky-800 text-sm font-bold"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs sm:text-sm font-bold text-[#A56E86] pb-4">
+      歡樂生字扭蛋機 • 單一檔案離線可用 • 專為活力滿滿的國語課堂設計 💖
+    </footer>
+  </div>
+
+  <!-- 自訂黏土風確認彈窗 -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-pink-950/30 backdrop-blur-sm">
+    <div class="clay-card max-w-sm w-full p-6 text-center flex flex-col items-center gap-4">
+      <div class="text-5xl">🔄</div>
+      <h3 class="text-xl font-black text-[#5A2640]">要重新裝滿扭蛋機嗎？</h3>
+      <p class="text-sm font-bold text-[#8A5A70]">
+        這會將「已抽過」的生字清空，並把目前名單中的所有生字重新放回扭蛋機喔！
+      </p>
+      <div class="flex items-center justify-center gap-3 w-full mt-2">
+        <button type="button" onclick="closeConfirmModal()"
+                class="clay-btn clay-btn-white flex-1 py-2.5 font-black text-base">
+          先不要
+        </button>
+        <button type="button" onclick="executeResetPool(event)"
+                class="clay-btn clay-btn-mint flex-1 py-2.5 font-black text-base">
+          確定重抽！
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       JavaScript 核心互動邏輯
+       ======================================================================== -->
+  <script>
+    // ========================================================================
+    // 1. 預設生字資料與色盤設定
+    // ========================================================================
+    const DEFAULT_VOCAB_STRING = '烈暈昏艙途捲喪獸渾擱礁筏塌捏燒臼烤爐欲';
+
+    // 內建康軒版三年級、四年級、五年級上學期第一～十二課生字表（供教師快速切換）
+    const GRADE_PRESETS = {
+      G3: {
+        label: '三上',
+        lessons: [
+          { key: 'L01', title: '三上第一課', chars: '字舟灑載航忌妒失讓' },
+          { key: 'L02', title: '三上第二課', chars: '窗戶名板答案專穫賽已傘似追喊歪霧晃亂' },
+          { key: 'L03', title: '三上第三課', chars: '由暴迷岸撞扶店闆機料實繞留觀獅' },
+          { key: 'L04', title: '三上第四課', chars: '擺露懷準射刺痛使毒欺負感遇危葵丑觸' },
+          { key: 'L05', title: '三上第五課', chars: '球練習努總段利壓秒整該必通場導貴絲綁鬆翩' },
+          { key: 'L06', title: '三上第六課', chars: '非關澡怕奮應平毛肚蓋柔揉副膠喵茸黏' },
+          { key: 'L07', title: '三上第七課', chars: '統商古阿婆鐵硬愈蒼坡憶夕盪網嚼' },
+          { key: 'L08', title: '三上第八課', chars: '育博史型功敗守護勇兵附瞭頂標荷蘭鄭駐炮' },
+          { key: 'L09', title: '三上第九課', chars: '蓮溼族別式造語層植或釣智慧態鞍蝦' },
+          { key: 'L10', title: '三上第十課', chars: '里狐兄密呀踢泥棄酸鴉肉塊計壯萬狸葡萄' },
+          { key: 'L11', title: '三上第十一課', chars: '曲悅拜訪免離漫盼枯鑽悟拆盛隨築顯恍極' },
+          { key: 'L12', title: '三上第十二課', chars: '農羨慕仿冠優雅救淚松咬羽易揮啼啞脖齒髒掌' }
+        ]
+      },
+      G4: {
+        label: '四上',
+        lessons: [
+          { key: 'L01', title: '四上第一課', chars: '泳串般姿溜耳鷹滑遨緩陀螺轉躍煩' },
+          { key: 'L02', title: '四上第二課', chars: '招湯拋糧姐爭警偷則繩依捨束暫幸' },
+          { key: 'L03', title: '四上第三課', chars: '社邀與遙投熟巧彈曾揮彼秒喧優弧' },
+          { key: 'L04', title: '四上第四課', chars: '偕醫命奉獻療衛藥治翻嶺捐宿堂濃' },
+          { key: 'L05', title: '四上第五課', chars: '凱勒業勵寧視注憑蓓蕾何毯適繽盡' },
+          { key: 'L06', title: '四上第六課', chars: '秀稱朗登穆瑪峰母酷磨攀氧訓谷響' },
+          { key: 'L07', title: '四上第七課', chars: '薄烙沾咖哩印甩材醬義麵郁壽醋未' },
+          { key: 'L08', title: '四上第八課', chars: '臨樓頸代濟阻尼器震京晴塔訊吉橋' },
+          { key: 'L09', title: '四上第九課', chars: '佛泰廟華尚逛埃羅勢窪堤防潮鬱划' },
+          { key: 'L10', title: '四上第十課', chars: '幻旋扁瞬驗牙芝盜邁困龐搓榮富遍' },
+          { key: 'L11', title: '四上第十一課', chars: '背錶掉深鎖鑰匙汁示迫袋哭盒扇遲' },
+          { key: 'L12', title: '四上第十二課', chars: '妻耐革賣倍謎鐘敲靈鎚嘖足蹈蹦內' }
+        ]
+      },
+      G5: {
+        label: '五上',
+        lessons: [
+          { key: 'L12', title: '預設名單（五上第十二課）', chars: '烈暈昏艙途捲喪獸渾擱礁筏塌捏燒臼烤爐欲' },
+          { key: 'L11', title: '五上第十一課', chars: '駭疤痕罐咚碰傾寮營殺崇置奄翼祈禱吼喉嚨' },
+          { key: 'L10', title: '五上第十課', chars: '唐恬罷暮掩柴扉歸畢陋傍確閒詠幽眠職吟曠' },
+          { key: 'L09', title: '五上第九課', chars: '維戰崎嶇拳癌症銅牌屢減予幼椰即腐衝鍛鍊' },
+          { key: 'L08', title: '五上第八課', chars: '坦性恐怖組占播控制傷攻擊權脅復武撼懼' },
+          { key: 'L07', title: '五上第七課', chars: '逆穩憐競抗逸鄰脈絡緻弱噴嚏織碌盎膽圈疲' },
+          { key: 'L06', title: '五上第六課', chars: '娛汽哨典框劇父責判鳴穎獲佳膩效隊益貌官增' },
+          { key: 'L05', title: '五上第五課', chars: '譽務聯核申局松註冊企毅歷英銷售勝霸項' },
+          { key: 'L04', title: '五上第四課', chars: '恆澄穗養源藝樸堆撿巾痠素尊嚴勞怨慷慨滋' },
+          { key: 'L03', title: '五上第三課', chars: '峭勁聳飢隱扯銳箭韌虯鬚茂止蔓藉豐挫折' },
+          { key: 'L02', title: '五上第二課', chars: '德乎血攝颱錄哀巒縱臍禍殘檳榔降鏟汙斷' },
+          { key: 'L01', title: '五上第一課', chars: '蚊帳洲瘧疾死叮存募集寄贈獎狀藏誌基赴' }
+        ]
+      }
+    };
+
+    // 鮮豔亮眼童玩色盤（用於高立體感 3D 扭蛋球與已抽過徽章）
+    const CLAY_PALETTE = [
+      {
+        top: 'radial-gradient(circle at 30% 30%, #FF7597, #FF1E56 65%, #C80036 100%)',
+        bg: 'linear-gradient(145deg, #FF6B97, #FF2E63)',
+        text: '#FFFFFF'
+      }, // 鮮豔草莓紅
+      {
+        top: 'radial-gradient(circle at 30% 30%, #FFF066, #FFC300 65%, #E69500 100%)',
+        bg: 'linear-gradient(145deg, #FFE047, #FFA800)',
+        text: '#5A3200'
+      }, // 陽光亮黃
+      {
+        top: 'radial-gradient(circle at 30% 30%, #5CE1FF, #00A8FF 65%, #0066CC 100%)',
+        bg: 'linear-gradient(145deg, #4CD4FF, #0095FF)',
+        text: '#FFFFFF'
+      }, // 寶石天空藍
+      {
+        top: 'radial-gradient(circle at 30% 30%, #69F0AE, #00D26A 65%, #00994D 100%)',
+        bg: 'linear-gradient(145deg, #52E89B, #00C46B)',
+        text: '#FFFFFF'
+      }, // 活力青蘋綠
+      {
+        top: 'radial-gradient(circle at 30% 30%, #D18BFF, #9B30FF 65%, #6A00CC 100%)',
+        bg: 'linear-gradient(145deg, #C77DFF, #8E2DE2)',
+        text: '#FFFFFF'
+      }, // 亮眼葡萄紫
+      {
+        top: 'radial-gradient(circle at 30% 30%, #FFB057, #FF6B00 65%, #CC4B00 100%)',
+        bg: 'linear-gradient(145deg, #FFA24C, #FF6B00)',
+        text: '#FFFFFF'
+      }  // 活力甜橘橙
+    ];
+
+    // 5 款鮮豔立體黏土扭蛋機台主題設定
+    const MACHINE_THEMES = {
+      classic: {
+        name: '🍓 經典紅',
+        capBg: 'linear-gradient(180deg, #FF6675, #FF2E4C, #D91E36)',
+        capShadow: 'inset -4px -5px 8px rgba(135,0,28,0.4), inset 4px 4px 8px rgba(255,205,215,0.85), 0 4px 10px rgba(217,30,54,0.28)',
+        rimBg: 'linear-gradient(90deg, #FFE066, #FFF3A1, #FACC15)',
+        glassShadow: 'inset -14px -16px 26px rgba(64,132,214,0.26), inset 12px 12px 24px rgba(255,255,255,0.98), 0 14px 28px rgba(217,30,54,0.2)',
+        bodyBg: 'linear-gradient(180deg, #FF5C6C, #F2354B, #D91E36)',
+        bodyShadow: '0 16px 28px rgba(217,30,54,0.3), inset -10px -10px 18px rgba(130,0,24,0.4), inset 10px 10px 18px rgba(255,195,205,0.75)',
+        knobBg: 'linear-gradient(135deg, #FFF176, #FFC107, #F59E0B)',
+        knobShadow: '0 6px 12px rgba(120,10,30,0.38), inset -4px -4px 8px rgba(185,95,0,0.45), inset 4px 4px 8px rgba(255,255,220,0.95)',
+        baseBg: 'linear-gradient(180deg, #5CE1E6, #2CB5C4)',
+        baseShadow: '0 10px 18px rgba(44,181,196,0.32), inset 0 -4px 8px rgba(14,116,144,0.4), inset 0 4px 6px rgba(224,252,255,0.85)',
+        badgeBg: 'linear-gradient(145deg, #FFF08A, #FBBF24)',
+        badgeIcon: '⭐'
+      },
+      space: {
+        name: '🚀 太空藍',
+        capBg: 'linear-gradient(180deg, #4CC9F0, #2563EB, #1D4ED8)',
+        capShadow: 'inset -4px -5px 8px rgba(15,40,120,0.45), inset 4px 4px 8px rgba(190,240,255,0.85), 0 4px 10px rgba(37,99,235,0.32)',
+        rimBg: 'linear-gradient(90deg, #67E8F9, #E0F2FE, #38BDF8)',
+        glassShadow: 'inset -14px -16px 26px rgba(56,189,248,0.32), inset 12px 12px 24px rgba(255,255,255,0.98), 0 14px 28px rgba(37,99,235,0.24)',
+        bodyBg: 'linear-gradient(180deg, #38BDF8, #2563EB, #1E40AF)',
+        bodyShadow: '0 16px 28px rgba(37,99,235,0.34), inset -10px -10px 18px rgba(15,35,110,0.45), inset 10px 10px 18px rgba(186,230,253,0.78)',
+        knobBg: 'linear-gradient(135deg, #FEF08A, #FACC15, #EA580C)',
+        knobShadow: '0 6px 12px rgba(20,40,110,0.4), inset -4px -4px 8px rgba(180,75,0,0.45), inset 4px 4px 8px rgba(255,250,210,0.95)',
+        baseBg: 'linear-gradient(180deg, #FDE047, #F59E0B)',
+        baseShadow: '0 10px 18px rgba(245,158,11,0.32), inset 0 -4px 8px rgba(180,83,9,0.4), inset 0 4px 6px rgba(254,249,195,0.9)',
+        badgeBg: 'linear-gradient(145deg, #BAE6FD, #38BDF8)',
+        badgeIcon: '🚀'
+      },
+      dino: {
+        name: '🦕 森林綠',
+        capBg: 'linear-gradient(180deg, #52E89B, #00C46B, #00914D)',
+        capShadow: 'inset -4px -5px 8px rgba(0,85,42,0.42), inset 4px 4px 8px rgba(205,255,228,0.85), 0 4px 10px rgba(0,168,89,0.32)',
+        rimBg: 'linear-gradient(90deg, #FDBA74, #FEF08A, #FB923C)',
+        glassShadow: 'inset -14px -16px 26px rgba(52,211,153,0.28), inset 12px 12px 24px rgba(255,255,255,0.98), 0 14px 28px rgba(0,168,89,0.22)',
+        bodyBg: 'linear-gradient(180deg, #4ADE80, #16C775, #059669)',
+        bodyShadow: '0 16px 28px rgba(5,150,105,0.34), inset -10px -10px 18px rgba(6,78,59,0.42), inset 10px 10px 18px rgba(187,247,208,0.78)',
+        knobBg: 'linear-gradient(135deg, #FDBA74, #FF7B00, #EA580C)',
+        knobShadow: '0 6px 12px rgba(6,78,59,0.38), inset -4px -4px 8px rgba(154,52,18,0.45), inset 4px 4px 8px rgba(255,237,213,0.95)',
+        baseBg: 'linear-gradient(180deg, #FB923C, #EA580C)',
+        baseShadow: '0 10px 18px rgba(234,88,12,0.3), inset 0 -4px 8px rgba(154,52,18,0.4), inset 0 4px 6px rgba(255,237,213,0.85)',
+        badgeBg: 'linear-gradient(145deg, #DCFCE7, #4ADE80)',
+        badgeIcon: '🦕'
+      },
+      unicorn: {
+        name: '🦄 夢幻紫',
+        capBg: 'linear-gradient(180deg, #F0ABFC, #C026D3, #9333EA)',
+        capShadow: 'inset -4px -5px 8px rgba(88,28,135,0.42), inset 4px 4px 8px rgba(250,232,255,0.88), 0 4px 10px rgba(147,51,234,0.32)',
+        rimBg: 'linear-gradient(90deg, #FBCFE8, #FEF08A, #BAE6FD)',
+        glassShadow: 'inset -14px -16px 26px rgba(216,180,254,0.38), inset 12px 12px 24px rgba(255,255,255,0.98), 0 14px 28px rgba(168,85,247,0.25)',
+        bodyBg: 'linear-gradient(180deg, #E879F9, #A855F7, #7E22CE)',
+        bodyShadow: '0 16px 28px rgba(147,51,234,0.34), inset -10px -10px 18px rgba(88,28,135,0.42), inset 10px 10px 18px rgba(245,208,254,0.8)',
+        knobBg: 'linear-gradient(135deg, #FCE7F3, #F472B6, #DB2777)',
+        knobShadow: '0 6px 12px rgba(88,28,135,0.38), inset -4px -4px 8px rgba(157,23,77,0.42), inset 4px 4px 8px rgba(255,241,247,0.95)',
+        baseBg: 'linear-gradient(180deg, #F9A8D4, #EC4899)',
+        baseShadow: '0 10px 18px rgba(236,72,153,0.3), inset 0 -4px 8px rgba(157,23,77,0.4), inset 0 4px 6px rgba(252,231,243,0.9)',
+        badgeBg: 'linear-gradient(145deg, #FCE7F3, #F472B6)',
+        badgeIcon: '🦄'
+      },
+      sunny: {
+        name: '⚡ 閃電黃',
+        capBg: 'linear-gradient(180deg, #FFF066, #FFC300, #F59E0B)',
+        capShadow: 'inset -4px -5px 8px rgba(161,98,7,0.38), inset 4px 4px 8px rgba(254,249,195,0.92), 0 4px 10px rgba(245,158,11,0.32)',
+        rimBg: 'linear-gradient(90deg, #38BDF8, #BAE6FD, #0284C7)',
+        glassShadow: 'inset -14px -16px 26px rgba(251,191,36,0.28), inset 12px 12px 24px rgba(255,255,255,0.98), 0 14px 28px rgba(245,158,11,0.24)',
+        bodyBg: 'linear-gradient(180deg, #FDE047, #FACC15, #EA8C00)',
+        bodyShadow: '0 16px 28px rgba(234,140,0,0.32), inset -10px -10px 18px rgba(161,98,7,0.38), inset 10px 10px 18px rgba(254,249,195,0.88)',
+        knobBg: 'linear-gradient(135deg, #FF7597, #FF2E63, #D90429)',
+        knobShadow: '0 6px 12px rgba(146,64,14,0.35), inset -4px -4px 8px rgba(153,27,27,0.45), inset 4px 4px 8px rgba(255,205,215,0.9)',
+        baseBg: 'linear-gradient(180deg, #38BDF8, #0284C7)',
+        baseShadow: '0 10px 18px rgba(2,132,199,0.3), inset 0 -4px 8px rgba(7,89,133,0.4), inset 0 4px 6px rgba(224,242,254,0.9)',
+        badgeBg: 'linear-gradient(145deg, #FEF9C3, #FACC15)',
+        badgeIcon: '⚡'
+      }
+    };
+
+    // ========================================================================
+    // 2. 應用程式狀態 (State)
+    // ========================================================================
+    let masterVocabList = [];   // 目前名單中的所有不重複生字
+    let remainingPool = [];     // 扭蛋機中尚未抽出的生字池（絕對不重複）
+    let drawnList = [];         // 已抽出的生字紀錄（依抽出順序排列）
+    let currentChar = null;     // 目前上方展示區顯示的生字
+    let currentGrade = 'G5';    // 目前選取的預設年級（G3 / G4 / G5）
+    let currentLessonLabel = '預設名單（五上第十二課）'; // 目前課次或名單名稱
+    let isSpinning = false;     // 防止連點動畫重疊
+    let isSoundEnabled = true;  // 音效開關
+    let isKaiFont = true;       // 預設採用標準標楷體（筆畫清晰不加粗）
+    let isPendingHidden = false;// 待抽生字池是否開啟神秘隱藏模式
+
+    // Tone.js 音效合成器實例
+    let synth = null;
+
+    // ========================================================================
+    // 3. 初始化與事件綁定
+    // ========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      // 初始化年級課次選單（預設顯示五年級上學期，載入預設名單）
+      selectGradeTab('G5', false);
+      document.getElementById('vocabTextarea').value = DEFAULT_VOCAB_STRING;
+      initializePoolFromText(DEFAULT_VOCAB_STRING, false);
+
+      // 綁定拖曳上傳事件
+      setupDragAndDrop();
+
+      // 綁定空白鍵快速扭蛋（避免在輸入框打字時誤觸）
+      document.addEventListener('keydown', (e) => {
+        const activeTag = document.activeElement?.tagName;
+        if (activeTag === 'TEXTAREA' || activeTag === 'INPUT' || activeTag === 'SELECT') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          handleDrawClick();
+        }
+      });
+    });
+
+    /**
+     * 從輸入文字解析出純淨、不重複的生字陣列
+     * 優先擷取 CJK 漢字；若無漢字則退回擷取非空白字元
+     */
+    function parseVocabCharacters(rawText) {
+      if (!rawText) return [];
+      // 擷取常見繁體/簡體中文字（含擴展區常見字）
+      const chineseMatches = rawText.match(/[\u4E00-\u9FFF\u3400-\u4DBF]/g);
+      let chars = chineseMatches && chineseMatches.length > 0
+        ? chineseMatches
+        : Array.from(rawText.replace(/[\s,，、;；。.\-_\/\\|\r\n\t]+/g, ''));
+
+      // 去除重複，保留原始出現順序
+      return [...new Set(chars)];
+    }
+
+    /**
+     * 根據文字重新初始化扭蛋機生字池
+     */
+    function initializePoolFromText(rawText, showFeedback = true) {
+      const parsed = parseVocabCharacters(rawText);
+      if (parsed.length === 0) {
+        showToast('請輸入至少 1 個生字喔！', 'warning');
+        return false;
+      }
+
+      masterVocabList = [...parsed];
+      remainingPool = [...parsed];
+      drawnList = [];
+      currentChar = null;
+      isSpinning = false;
+
+      renderAllUI();
+
+      if (showFeedback) {
+        showToast(`🎉 已裝填 ${masterVocabList.length} 個生字到扭蛋機！`, 'success');
+      }
+      return true;
+    }
+
+    // ========================================================================
+    // 4. 抽籤核心邏輯（嚴格防重複 + 狀態即時轉移）
+    // ========================================================================
+    function handleDrawClick(event) {
+      // 觸發波紋點擊回饋 (Ripple Effect)
+      const spinBtn = document.getElementById('spinBtn');
+      createRippleEffect(spinBtn, event);
+
+      if (isSpinning) return;
+
+      if (remainingPool.length === 0) {
+        playToneEffect('empty');
+        showToast('🎊 所有生字都已經抽完囉！點擊「重新裝滿扭蛋」再玩一次！', 'info');
+        return;
+      }
+
+      isSpinning = true;
+      updateSpinButtonState(true);
+
+      // 啟動扭蛋機晃動、旋鈕強力旋轉、內部轉盤旋轉與球池劇烈翻滾動畫
+      const machineEl = document.getElementById('gashaponMachine');
+      const knobEl = document.getElementById('machineKnob');
+      const domePool = document.getElementById('capsuleDomePool');
+      const domeMixer = document.getElementById('domeMixer');
+      const exitCapsule = document.getElementById('exitCapsule');
+      const exitCapsuleTop = document.getElementById('exitCapsuleTop');
+
+      machineEl.classList.add('animate-machine-shake');
+      domePool.classList.add('is-tumbling');
+      domeMixer.classList.add('animate-mixer-spin');
+      document.getElementById('turnArrowLeft')?.classList.add('is-active');
+      document.getElementById('turnArrowRight')?.classList.add('is-active');
+
+      knobEl.classList.remove('animate-knob-spin');
+      void knobEl.offsetWidth; // 強制重繪以重新觸發動畫
+      knobEl.classList.add('animate-knob-spin');
+
+      // 隱藏上一顆掉出的扭蛋
+      exitCapsule.classList.remove('animate-capsule-drop');
+      exitCapsule.style.opacity = '0';
+
+      // 播放扭蛋機高速翻滾喀啦喀啦音效
+      playToneEffect('spin');
+
+      // 動畫延遲後開獎（讓學生充分感受到球球轉動與期待感）
+      setTimeout(() => {
+        // 隨機抽出索引，並使用 splice 從池中「徹底移除」（絕對防重複）
+        const randomIndex = Math.floor(Math.random() * remainingPool.length);
+        const pickedChar = remainingPool.splice(randomIndex, 1)[0];
+
+        // 記錄到已抽過清單
+        currentChar = pickedChar;
+        drawnList.push(pickedChar);
+
+        // 停止機器晃動、轉盤與球池翻滾
+        machineEl.classList.remove('animate-machine-shake');
+        domePool.classList.remove('is-tumbling');
+        domeMixer.classList.remove('animate-mixer-spin');
+        document.getElementById('turnArrowLeft')?.classList.remove('is-active');
+        document.getElementById('turnArrowRight')?.classList.remove('is-active');
+
+        // 觸發鮮豔雙色扭蛋從出蛋口彈出掉落動畫（並在球上顯示抽出的生字）
+        const colorStyle = CLAY_PALETTE[(drawnList.length - 1) % CLAY_PALETTE.length];
+        exitCapsuleTop.style.background = colorStyle.top;
+        const exitCapsuleChar = document.getElementById('exitCapsuleChar');
+        if (exitCapsuleChar) exitCapsuleChar.textContent = pickedChar;
+        exitCapsule.classList.remove('animate-capsule-drop');
+        void exitCapsule.offsetWidth;
+        exitCapsule.classList.add('animate-capsule-drop');
+
+        // 更新畫面：上方超大展示區 + 下方「已抽過」區塊 + 待抽生字池 + 球池數量
+        renderAllUI(true);
+
+        // 慶祝彩帶與歡樂音效
+        launchConfetti();
+        if (remainingPool.length === 0) {
+          playToneEffect('complete');
+          showToast('🏆 太棒了！全部生字都抽完囉！', 'success');
+        } else {
+          playToneEffect('pop');
+        }
+
+        isSpinning = false;
+        updateSpinButtonState(false);
+      }, 860);
+    }
+
+    // ========================================================================
+    // 5. 介面渲染邏輯
+    // ========================================================================
+    function renderAllUI(animateNewChar = false) {
+      // 更新剩餘與已抽計數
+      document.getElementById('remainingCountBadge').textContent = remainingPool.length;
+      const totalBadge = document.getElementById('totalCountBadge');
+      if (totalBadge) totalBadge.textContent = masterVocabList.length;
+      document.getElementById('drawnCountBadge').textContent = `${drawnList.length} / ${masterVocabList.length}`;
+      const pendingMini = document.getElementById('pendingCountMini');
+      if (pendingMini) pendingMini.textContent = `剩 ${remainingPool.length} 字`;
+
+      // 更新底部名單預覽列
+      const previewEl = document.getElementById('lessonPreviewText');
+      if (previewEl) {
+        previewEl.textContent = `${currentLessonLabel}（共 ${masterVocabList.length} 字）：${masterVocabList.join('')}`;
+      }
+
+      // 更新上方主要展示區
+      const stageHeaderPill = document.getElementById('stageHeaderPill');
+      const charDisplay = document.getElementById('currentCharDisplay');
+      const orderTag = document.getElementById('currentOrderTag');
+      const speakBtn = document.getElementById('speakBtn');
+      const refillQuickBtn = document.getElementById('refillQuickBtn');
+
+      if (currentChar) {
+        if (stageHeaderPill) stageHeaderPill.textContent = '剛抽中的生字（已抽出！）';
+        charDisplay.className = `giant-char is-clickable cursor-pointer select-none text-center ${isKaiFont ? 'font-kai' : ''}`;
+        charDisplay.textContent = currentChar;
+
+        if (animateNewChar) {
+          charDisplay.classList.remove('animate-char-pop');
+          void charDisplay.offsetWidth;
+          charDisplay.classList.add('animate-char-pop');
+        }
+
+        orderTag.textContent = `第 ${drawnList.length} 顆扭蛋`;
+        orderTag.classList.remove('hidden');
+        speakBtn.disabled = false;
+      } else {
+        if (stageHeaderPill) stageHeaderPill.textContent = '剛抽中的生字';
+        charDisplay.className = 'giant-char select-none text-center';
+        charDisplay.innerHTML = `<span class="text-4xl sm:text-5xl md:text-6xl font-black text-pink-300 tracking-widest block py-8">準備好了嗎？</span>`;
+        orderTag.classList.add('hidden');
+        speakBtn.disabled = true;
+      }
+
+      // 若全部抽完，顯示快速重填按鈕
+      if (remainingPool.length === 0 && masterVocabList.length > 0) {
+        refillQuickBtn.classList.remove('hidden');
+      } else {
+        refillQuickBtn.classList.add('hidden');
+      }
+
+      updateSpinButtonState(isSpinning);
+      renderCapsuleDome();
+      renderDrawnList();
+      renderPendingPool();
+    }
+
+    function updateSpinButtonState(spinning) {
+      const btn = document.getElementById('spinBtn');
+      const btnText = document.getElementById('spinBtnText');
+      const btnIcon = document.getElementById('spinBtnIcon');
+
+      if (spinning) {
+        btn.disabled = true;
+        btnIcon.textContent = '✨';
+        btnText.textContent = '扭蛋轉動中...';
+      } else if (remainingPool.length === 0) {
+        btn.disabled = true;
+        btnIcon.textContent = '🎉';
+        btnText.textContent = '已全部抽完';
+      } else {
+        btn.disabled = false;
+        btnIcon.textContent = '🎲';
+        btnText.textContent = '轉動扭蛋！';
+      }
+    }
+
+    /**
+     * 渲染玻璃球罩內的 3D 雙色立體扭蛋球池（隨剩餘生字數量即時增減，並配置翻滾軌跡）
+     */
+    function renderCapsuleDome() {
+      const poolEl = document.getElementById('capsuleDomePool');
+      if (!poolEl) return;
+      poolEl.innerHTML = '';
+
+      const displayCount = Math.min(remainingPool.length, 16);
+      if (displayCount === 0) return;
+
+      // 預先排好在圓形玻璃罩（224x224）內自然堆疊的立體球座標
+      const slots = [
+        { x: 46, y: 152, rot: -18 }, { x: 82, y: 156, rot: 12 }, { x: 118, y: 155, rot: -24 }, { x: 148, y: 144, rot: 20 },
+        { x: 30, y: 126, rot: 28 },  { x: 66, y: 128, rot: -10 }, { x: 102, y: 130, rot: 15 }, { x: 138, y: 126, rot: -28 },
+        { x: 164, y: 114, rot: 10 }, { x: 44, y: 102, rot: -22 }, { x: 80, y: 102, rot: 26 },  { x: 116, y: 100, rot: -14 },
+        { x: 148, y: 94, rot: 18 },  { x: 64, y: 74, rot: 12 },   { x: 100, y: 72, rot: -20 }, { x: 130, y: 76, rot: 24 }
+      ];
+
+      for (let i = 0; i < displayCount; i++) {
+        const slot = slots[i % slots.length];
+        const palette = CLAY_PALETTE[i % CLAY_PALETTE.length];
+
+        const cap = document.createElement('div');
+        cap.className = 'capsule-3d is-idle';
+        cap.style.setProperty('--cap-top', palette.top);
+        cap.style.setProperty('--base-x', `${slot.x}px`);
+        cap.style.setProperty('--base-y', `${slot.y}px`);
+        cap.style.setProperty('--base-rot', `${slot.rot}deg`);
+        cap.style.setProperty('--idle-delay', `${(i * 0.17) % 2.4}s`);
+
+        // 每個扭蛋分配獨立的高動感翻滾軌跡座標
+        const tx1 = 26 + ((i * 37) % 136);
+        const ty1 = 26 + ((i * 29) % 95);
+        const tx2 = 26 + ((i * 53 + 40) % 136);
+        const ty2 = 40 + ((i * 41 + 20) % 110);
+        const tx3 = 26 + ((i * 67 + 80) % 136);
+        const ty3 = 22 + ((i * 31 + 50) % 105);
+
+        cap.style.setProperty('--tx1', `${tx1}px`);
+        cap.style.setProperty('--ty1', `${ty1}px`);
+        cap.style.setProperty('--spin1', `${(i % 2 === 0 ? 1 : -1) * 140}deg`);
+        cap.style.setProperty('--tx2', `${tx2}px`);
+        cap.style.setProperty('--ty2', `${ty2}px`);
+        cap.style.setProperty('--spin2', `${(i % 2 === 0 ? -1 : 1) * 260}deg`);
+        cap.style.setProperty('--tx3', `${tx3}px`);
+        cap.style.setProperty('--ty3', `${ty3}px`);
+        cap.style.setProperty('--spin3', `${(i % 2 === 0 ? 1 : -1) * 320}deg`);
+        cap.style.setProperty('--tumble-delay', `${(i * 0.04) % 0.25}s`);
+
+        cap.innerHTML = `
+          <div class="capsule-3d-top"></div>
+          <div class="capsule-3d-bottom"></div>
+          <div class="capsule-3d-seam"></div>
+          <div class="capsule-3d-shine"></div>
+        `;
+        poolEl.appendChild(cap);
+      }
+    }
+
+    /**
+     * 渲染下方「已抽過」專屬區塊（彩色 3D 立體圓球徽章）
+     */
+    function renderDrawnList() {
+      const container = document.getElementById('drawnListContainer');
+      container.innerHTML = '';
+
+      if (drawnList.length === 0) {
+        container.innerHTML = `
+          <p class="w-full text-center text-pink-400/90 font-bold text-sm sm:text-base py-3">
+            還沒抽出任何生字喔！快按下右邊的「轉動扭蛋！」吧 🎉
+          </p>`;
+        return;
+      }
+
+      drawnList.forEach((char, idx) => {
+        const palette = CLAY_PALETTE[idx % CLAY_PALETTE.length];
+        const badge = document.createElement('button');
+        badge.type = 'button';
+        badge.className = `drawn-ball-badge w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center cursor-pointer ${isKaiFont ? 'font-kai' : ''}`;
+        badge.style.background = palette.bg;
+        badge.style.color = palette.text;
+        badge.title = `第 ${idx + 1} 個抽出的生字：${char}（點擊可放大複習並朗讀）`;
+
+        badge.innerHTML = `
+          <span class="text-2xl sm:text-3xl font-black leading-none drop-shadow-sm">${char}</span>
+        `;
+
+        badge.addEventListener('click', () => {
+          currentChar = char;
+          renderAllUI(true);
+          speakText(char);
+        });
+
+        container.appendChild(badge);
+      });
+    }
+
+    /**
+     * 渲染右側「待抽生字池」小方塊
+     */
+    function renderPendingPool() {
+      const container = document.getElementById('pendingPoolContainer');
+      if (!container) return;
+      container.innerHTML = '';
+
+      if (remainingPool.length === 0) {
+        container.innerHTML = `
+          <p class="w-full text-center text-xs sm:text-sm font-bold text-pink-400 py-2">
+            全部生字都已經抽出完畢囉！🎉
+          </p>`;
+        return;
+      }
+
+      if (isPendingHidden) {
+        container.innerHTML = `
+          <p class="w-full text-center text-xs sm:text-sm font-black text-pink-400 py-3">
+            🎁 神秘模式開啟中！扭蛋機裡還有 <span class="text-rose-500 text-base">${remainingPool.length}</span> 顆未知生字等著大家喔！
+          </p>`;
+        return;
+      }
+
+      remainingPool.forEach((char) => {
+        const tile = document.createElement('span');
+        tile.className = `pending-tile w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-base sm:text-lg font-black select-none ${isKaiFont ? 'font-kai' : ''}`;
+        tile.textContent = char;
+        container.appendChild(tile);
+      });
+    }
+
+    function togglePendingVisibility(event) {
+      createRippleEffect(event?.currentTarget, event);
+      isPendingHidden = !isPendingHidden;
+      const btn = document.getElementById('togglePendingBtn');
+      if (btn) {
+        btn.textContent = isPendingHidden ? '👀 顯示待抽池' : '🙈 隱藏增加驚喜';
+      }
+      renderPendingPool();
+    }
+
+    // ========================================================================
+    // 6. 輕量波紋點擊反饋 (Ripple Effect) 與彩帶動畫
+    // ========================================================================
+    function createRippleEffect(targetBtn, event) {
+      if (!targetBtn) return;
+      const rect = targetBtn.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height);
+      const ripple = document.createElement('span');
+      ripple.className = 'ripple-wave';
+      ripple.style.width = `${size}px`;
+      ripple.style.height = `${size}px`;
+
+      // 若是鍵盤觸發則從按鈕中心擴散；滑鼠或觸控則從點擊座標擴散
+      let x = rect.width / 2 - size / 2;
+      let y = rect.height / 2 - size / 2;
+      if (event && typeof event.clientX === 'number' && event.clientX !== 0) {
+        x = event.clientX - rect.left - size / 2;
+        y = event.clientY - rect.top - size / 2;
+      }
+
+      ripple.style.left = `${x}px`;
+      ripple.style.top = `${y}px`;
+      targetBtn.appendChild(ripple);
+
+      setTimeout(() => ripple.remove(), 650);
+    }
+
+    function launchConfetti() {
+      const stage = document.getElementById('stageDisplayArea');
+      if (!stage) return;
+      const rect = stage.getBoundingClientRect();
+      const originX = rect.left + rect.width / 2;
+      const originY = rect.top + rect.height / 2;
+      const colors = ['#FF6B9D', '#FFD166', '#4ECDC4', '#72B5FF', '#C78BFF', '#FF9F68'];
+
+      for (let i = 0; i < 24; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        const angle = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.4;
+        const distance = 90 + Math.random() * 140;
+        const tx = Math.cos(angle) * distance;
+        const ty = Math.sin(angle) * distance - 30;
+        const rot = (Math.random() - 0.5) * 540;
+
+        piece.style.left = `${originX}px`;
+        piece.style.top = `${originY}px`;
+        piece.style.width = `${8 + Math.random() * 8}px`;
+        piece.style.height = `${8 + Math.random() * 8}px`;
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.setProperty('--tx', `${tx}px`);
+        piece.style.setProperty('--ty', `${ty}px`);
+        piece.style.setProperty('--rot', `${rot}deg`);
+
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 1400);
+      }
+    }
+
+    // ========================================================================
+    // 7. Word 檔案批次上傳解析（支援 .docx、舊版 .doc 與 .txt）
+    // ========================================================================
+    function setupDragAndDrop() {
+      const dropZone = document.getElementById('dropZone');
+      if (!dropZone) return;
+
+      ['dragenter', 'dragover'].forEach(evtName => {
+        dropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.add('bg-pink-50', 'border-pink-500');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(evtName => {
+        dropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.remove('bg-pink-50', 'border-pink-500');
+        });
+      });
+
+      dropZone.addEventListener('drop', (e) => {
+        const files = e.dataTransfer?.files;
+        if (files && files.length > 0) {
+          processUploadedFiles(files);
+        }
+      });
+    }
+
+    function handleWordUpload(event) {
+      const files = event.target.files;
+      if (files && files.length > 0) {
+        processUploadedFiles(files);
+      }
+      // 重設 input 讓同檔名可重複選取
+      event.target.value = '';
+    }
+
+    async function processUploadedFiles(fileList) {
+      const statusBox = document.getElementById('uploadStatusBox');
+      statusBox.classList.remove('hidden');
+      statusBox.textContent = `⏳ 正在解析 ${fileList.length} 個檔案，請稍候...`;
+
+      let combinedText = '';
+      const successNames = [];
+
+      for (const file of Array.from(fileList)) {
+        const lowerName = file.name.toLowerCase();
+        try {
+          if (lowerName.endsWith('.docx')) {
+            const arrayBuffer = await file.arrayBuffer();
+            if (typeof mammoth !== 'undefined') {
+              const result = await mammoth.extractRawText({ arrayBuffer });
+              combinedText += '\n' + (result.value || '');
+              successNames.push(file.name);
+            } else {
+              throw new Error('Mammoth 解析器未載入');
+            }
+          } else if (lowerName.endsWith('.doc')) {
+            // 舊版二進位 .doc 智慧解析：擷取 UTF-16LE 編碼中的中文字元
+            const arrayBuffer = await file.arrayBuffer();
+            const extracted = extractChineseFromLegacyDoc(arrayBuffer);
+            combinedText += '\n' + extracted;
+            successNames.push(file.name);
+          } else if (lowerName.endsWith('.txt')) {
+            const text = await file.text();
+            combinedText += '\n' + text;
+            successNames.push(file.name);
+          } else {
+            showToast(`略過不支援的檔案格式：${file.name}`, 'warning');
+          }
+        } catch (err) {
+          console.error('解析檔案失敗:', file.name, err);
+          showToast(`檔案「${file.name}」解析遇到問題，建議另存為 .docx 再試試看`, 'warning');
+        }
+      }
+
+      const uniqueChars = parseVocabCharacters(combinedText);
+      if (uniqueChars.length > 0) {
+        const finalStr = uniqueChars.join('');
+        currentLessonLabel = `Word 匯入名單`;
+        document.getElementById('vocabTextarea').value = finalStr;
+        initializePoolFromText(finalStr, false);
+        statusBox.textContent = `✅ 已成功從 ${successNames.join('、')} 匯入 ${uniqueChars.length} 個不重複生字！`;
+        showToast(`📄 匯入成功！共載入 ${uniqueChars.length} 個生字！`, 'success');
+      } else {
+        statusBox.textContent = '⚠️ 未能在檔案中偵測到國語生字，請確認檔案內容或改用複製貼上。';
+        showToast('未能從檔案中讀取到生字喔！', 'warning');
+      }
+    }
+
+    /**
+     * 舊版 .doc (OLE2 二進位格式) 中文擷取函式
+     * 掃描檔案中的 UTF-16LE 連續中文字段，並過濾常見系統字型名稱雜訊
+     */
+    function extractChineseFromLegacyDoc(arrayBuffer) {
+      const view = new DataView(arrayBuffer);
+      let chunks = [];
+      let currentChunk = '';
+
+      // Word .doc 內部文字通常以 UTF-16LE 儲存
+      for (let i = 0; i < view.byteLength - 1; i += 2) {
+        const code = view.getUint16(i, true);
+        if (code >= 0x4E00 && code <= 0x9FFF) {
+          currentChunk += String.fromCharCode(code);
+        } else {
+          if (currentChunk.length >= 1) {
+            chunks.push(currentChunk);
+            currentChunk = '';
+          }
+        }
+      }
+      if (currentChunk.length >= 1) chunks.push(currentChunk);
+
+      // 過濾常見 Word 系統中文字型名稱（如標楷體、新細明體、微軟正黑體）
+      const noiseWords = ['標楷體', '新細明體', '細明體', '微軟正黑體', '華康', '宋體', '黑體', '康軒版', '國語生字表', '學年', '年級上學期', '年級下學期'];
+      let cleaned = chunks.join(' ');
+      noiseWords.forEach(w => {
+        cleaned = cleaned.split(w).join('');
+      });
+
+      return cleaned;
+    }
+
+    // ========================================================================
+    // 8. 教師名單控制與輔助工具（字體、音效、語音朗讀、重設彈窗）
+    // ========================================================================
+    function selectGradeTab(gradeKey, autoLoadFirst = true, event = null) {
+      const gradeData = GRADE_PRESETS[gradeKey];
+      if (!gradeData) return;
+
+      if (event?.currentTarget) {
+        createRippleEffect(event.currentTarget, event);
+      }
+
+      currentGrade = gradeKey;
+
+      // 更新年級分頁按鈕選中樣式
+      document.querySelectorAll('#gradeTabGroup .grade-tab-btn').forEach(btn => {
+        const isActive = btn.dataset.grade === gradeKey;
+        btn.classList.toggle('is-active', isActive);
+        btn.classList.toggle('bg-white', !isActive);
+        btn.classList.toggle('text-[#6B3D52]', !isActive);
+      });
+
+      // 重新填入該年級的第 1～12 課下拉選單
+      const selectEl = document.getElementById('presetLessonSelect');
+      if (selectEl) {
+        selectEl.innerHTML = '';
+        gradeData.lessons.forEach(lesson => {
+          const opt = document.createElement('option');
+          opt.value = lesson.key;
+          const previewChars = lesson.chars.length > 10
+            ? `${lesson.chars.slice(0, 8)}...${lesson.chars.slice(-2)}`
+            : lesson.chars;
+          opt.textContent = `${lesson.title}（${previewChars}｜${lesson.chars.length}字）`;
+          selectEl.appendChild(opt);
+        });
+      }
+
+      if (autoLoadFirst && gradeData.lessons.length > 0) {
+        loadPresetLesson(gradeData.lessons[0].key);
+      }
+    }
+
+    function loadPresetLesson(lessonKey) {
+      const gradeData = GRADE_PRESETS[currentGrade] || GRADE_PRESETS.G5;
+      const lesson = gradeData.lessons.find(item => item.key === lessonKey) || gradeData.lessons[0];
+      currentLessonLabel = lesson.title;
+      document.getElementById('vocabTextarea').value = lesson.chars;
+      initializePoolFromText(lesson.chars, true);
+    }
+
+    function applyCustomList(event) {
+      createRippleEffect(event?.currentTarget, event);
+      const rawText = document.getElementById('vocabTextarea').value;
+      currentLessonLabel = '自訂生字名單';
+      const ok = initializePoolFromText(rawText, true);
+      if (ok) {
+        // 自動捲動回上方扭蛋機方便立即教學
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function restoreDefaultList(event) {
+      createRippleEffect(event?.currentTarget, event);
+      selectGradeTab('G5', false);
+      currentLessonLabel = '預設名單（五上第十二課）';
+      document.getElementById('presetLessonSelect').value = 'L12';
+      document.getElementById('vocabTextarea').value = DEFAULT_VOCAB_STRING;
+      initializePoolFromText(DEFAULT_VOCAB_STRING, true);
+    }
+
+    function toggleSettingsPanel(event, focusTarget = '') {
+      createRippleEffect(event?.currentTarget, event);
+      const panel = document.getElementById('settingsPanel');
+      panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (focusTarget === 'custom') {
+        setTimeout(() => document.getElementById('vocabTextarea')?.focus(), 450);
+      } else if (focusTarget === 'preset') {
+        setTimeout(() => document.getElementById('presetLessonSelect')?.focus(), 450);
+      }
+    }
+
+    function toggleCharFont(event) {
+      createRippleEffect(event?.currentTarget, event);
+      isKaiFont = !isKaiFont;
+      document.getElementById('fontToggleLabel').textContent = isKaiFont ? '標楷體' : '圓體';
+      renderAllUI(false);
+      showToast(`已切換為「${isKaiFont ? '標楷體（筆畫標準）' : '童玩圓體'}」`, 'info');
+    }
+
+    function toggleSound(event) {
+      createRippleEffect(event?.currentTarget, event);
+      isSoundEnabled = !isSoundEnabled;
+      document.getElementById('soundIcon').textContent = isSoundEnabled ? '🔊' : '🔇';
+      showToast(isSoundEnabled ? '🔊 歡樂音效已開啟' : '🔇 已切換為靜音模式', 'info');
+    }
+
+    function speakCurrentChar(event) {
+      createRippleEffect(event?.currentTarget, event);
+      if (currentChar) {
+        speakText(currentChar);
+      }
+    }
+
+    function speakText(text) {
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'zh-TW';
+          utter.rate = 0.85; // 稍慢清晰，適合三到五年級與資源班學生聆聽
+          utter.pitch = 1.05;
+          window.speechSynthesis.speak(utter);
+        } else {
+          showToast('此瀏覽器不支援語音朗讀功能', 'warning');
+        }
+      } catch (err) {
+        console.warn('語音朗讀失敗:', err);
+      }
+    }
+
+    function confirmResetPool(event) {
+      createRippleEffect(event?.currentTarget, event);
+      if (drawnList.length === 0) {
+        showToast('扭蛋機已經是滿滿的囉！', 'info');
+        return;
+      }
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function executeResetPool(event) {
+      createRippleEffect(event?.currentTarget, event);
+      closeConfirmModal();
+      remainingPool = [...masterVocabList];
+      drawnList = [];
+      currentChar = null;
+      renderAllUI(false);
+      playToneEffect('pop');
+      showToast(`🔄 已重新裝填 ${masterVocabList.length} 顆生字扭蛋！`, 'success');
+    }
+
+    /**
+     * 切換扭蛋機台外觀款式
+     */
+    function applyMachineTheme(themeKey, event) {
+      const theme = MACHINE_THEMES[themeKey];
+      if (!theme) return;
+
+      if (event?.currentTarget) {
+        createRippleEffect(event.currentTarget, event);
+      }
+
+      const cap = document.getElementById('machineCap');
+      const capRim = document.getElementById('machineCapRim');
+      const glass = document.getElementById('machineGlass');
+      const body = document.getElementById('machineBody');
+      const knob = document.getElementById('machineKnob');
+      const base = document.getElementById('machineBase');
+      const badge = document.getElementById('machineBadge');
+
+      cap.style.background = theme.capBg;
+      cap.style.boxShadow = theme.capShadow;
+      if (capRim) capRim.style.background = theme.rimBg;
+      glass.style.boxShadow = theme.glassShadow;
+      body.style.background = theme.bodyBg;
+      body.style.boxShadow = theme.bodyShadow;
+      knob.style.background = theme.knobBg;
+      knob.style.boxShadow = theme.knobShadow;
+      if (base) {
+        base.style.background = theme.baseBg;
+        base.style.boxShadow = theme.baseShadow;
+      }
+      badge.style.background = theme.badgeBg;
+      badge.textContent = theme.badgeIcon;
+
+      // 更新選中膠囊按鈕狀態
+      document.querySelectorAll('#machineThemeSwitcher .theme-pill-btn').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.theme === themeKey);
+      });
+
+      // 給機台一個可愛的小彈跳回饋
+      const machineEl = document.getElementById('gashaponMachine');
+      machineEl.style.transform = 'scale(1.04)';
+      setTimeout(() => { machineEl.style.transform = ''; }, 180);
+
+      playToneEffect('pop');
+      showToast(`已切換為「${theme.name}」扭蛋機！`, 'info');
+    }
+
+    /**
+     * 切換整體課堂版面風格（粉嫩糖果 / 晴空樂園 / 護眼森林 / 暖陽蜂蜜）
+     */
+    function applyPageTheme(styleKey, event) {
+      const styleNames = {
+        pink: '🌸 粉嫩糖果',
+        sky: '☁️ 晴空樂園',
+        mint: '🌿 護眼森林',
+        honey: '🍯 暖陽蜂蜜'
+      };
+      if (!styleNames[styleKey]) return;
+
+      if (event?.currentTarget) {
+        createRippleEffect(event.currentTarget, event);
+      }
+
+      if (styleKey === 'pink') {
+        document.body.removeAttribute('data-page-theme');
+      } else {
+        document.body.setAttribute('data-page-theme', styleKey);
+      }
+
+      document.querySelectorAll('#pageThemeSwitcher .theme-pill-btn').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.pageStyle === styleKey);
+      });
+
+      playToneEffect('pop');
+      showToast(`版面已切換為「${styleNames[styleKey]}」風格！`, 'info');
+    }
+
+    // ========================================================================
+    // 9. Tone.js 歡樂音效引擎（無外部音檔，純即時合成）
+    // ========================================================================
+    async function playToneEffect(type) {
+      if (!isSoundEnabled || typeof Tone === 'undefined') return;
+      try {
+        if (Tone.context.state !== 'running') {
+          await Tone.start();
+        }
+
+        if (!synth) {
+          synth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.015, decay: 0.14, sustain: 0.1, release: 0.3 }
+          }).toDestination();
+          synth.volume.value = -8;
+        }
+
+        const now = Tone.now();
+        if (type === 'spin') {
+          // 扭蛋機高速翻滾喀啦喀啦聲（配合 860ms 翻滾動力動畫）
+          const spinNotes = ['C5', 'E5', 'G5', 'A5', 'G5', 'B5', 'C6', 'G5', 'E5', 'C6'];
+          spinNotes.forEach((note, idx) => {
+            synth.triggerAttackRelease(note, '32n', now + idx * 0.08);
+          });
+        } else if (type === 'pop') {
+          // 扭蛋彈出歡樂和弦
+          synth.triggerAttackRelease('C5', '16n', now);
+          synth.triggerAttackRelease('E5', '16n', now + 0.07);
+          synth.triggerAttackRelease('G5', '16n', now + 0.14);
+          synth.triggerAttackRelease(['C6', 'E6'], '8n', now + 0.22);
+        } else if (type === 'complete') {
+          // 全部抽完勝利號角
+          synth.triggerAttackRelease('C5', '16n', now);
+          synth.triggerAttackRelease('E5', '16n', now + 0.1);
+          synth.triggerAttackRelease('G5', '16n', now + 0.2);
+          synth.triggerAttackRelease(['C6', 'E6', 'G6'], '4n', now + 0.32);
+        } else if (type === 'empty') {
+          synth.triggerAttackRelease('E4', '16n', now);
+          synth.triggerAttackRelease('C4', '8n', now + 0.12);
+        }
+      } catch (err) {
+        // 若瀏覽器阻擋音效則靜默略過，不影響教學流程
+      }
+    }
+
+    // ========================================================================
+    // 10. 輕量黏土風 Toast 提示系統
+    // ========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+
+      const styleMap = {
+        success: 'bg-emerald-100/95 text-emerald-900 border-emerald-200',
+        warning: 'bg-amber-100/95 text-amber-900 border-amber-200',
+        info: 'bg-white/95 text-[#52273B] border-pink-200'
+      };
+
+      toast.className = `pointer-events-auto px-5 py-3 rounded-full border-2 font-black text-sm sm:text-base shadow-lg transition-all duration-300 opacity-0 -translate-y-3 ${styleMap[type] || styleMap.info}`;
+      toast.style.boxShadow = '0 10px 20px rgba(212,126,158,0.24), inset -3px -3px 6px rgba(0,0,0,0.06), inset 3px 3px 6px rgba(255,255,255,0.9)';
+      toast.textContent = message;
+
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0', '-translate-y-3');
+        toast.classList.add('opacity-100', 'translate-y-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-3');
+        setTimeout(() => toast.remove(), 320);
+      }, 2800);
+    }
+  </script>
+</body>
+</html>
